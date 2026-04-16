@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>优惠券领取 - 调试版（NC已伪造）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #ff6428; font-family: "Helvetica Neue", Arial, sans-serif; min-height: 100vh; }
+  .debug-bar {
+    background: #c0392b;
+    color: #fff;
+    text-align: center;
+    padding: 8px 16px;
+    font-size: 13px;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1000;
+  }
+  .page {
+    width: 10rem;
+    margin: 0 auto;
+    background: #ff6428;
+    padding-top: 40px;
+  }
+  .bg {
+    position: relative;
+    z-index: 1;
+    width: 10rem;
+    height: 16.08rem;
+    margin: 0 auto;
+    background: url('http://shop.eoffcn.com/statics/coupon_code/img/bg-7be0b205b2.png') top center no-repeat;
+    background-size: cover;
+  }
+  .use_juan { height: 7.84rem; width: 100%; text-align: center; padding-top: 4.48rem; }
+  .use_mon { font-size: 0.5333rem; color: #fff; margin-bottom: 0.2667rem; }
+  .use_mon > span { font-size: 1.3333rem; }
+  .use_rule { font-size: 0.5067rem; color: #f8c2bd; line-height: 0.5067rem; margin-bottom: 0.2667rem; }
+  .use_time { font-size: 0.32rem; color: #f8c2bd; }
+  .get {
+    cursor: pointer;
+    margin: 0 auto 0.6667rem;
+    width: 5.8667rem;
+    height: 1.52rem;
+    border-radius: 0.76rem;
+    text-align: center;
+    line-height: 1.52rem;
+    background: #ffe07d;
+    font-size: 0.64rem;
+    color: #d92507;
+  }
+  .no_use_goods { cursor: pointer; text-align: center; font-size: 0.4rem; color: #fff; }
+  .popup {
+    display: none;
+    position: fixed;
+    z-index: 10;
+    left: 50%;
+    top: 50%;
+    margin-top: -4rem;
+    margin-left: -4rem;
+    width: 6.9067rem;
+    padding: 0.0667rem 0.5867rem 0.5333rem;
+    background: #fff;
+    border-radius: 0.4rem;
+  }
+  .popup.show { display: block; }
+  .get_title { text-align: center; font-size: 0.48rem; color: #333; line-height: 1.4933rem; }
+  .input_div { width: 6.88rem; margin: 0 auto 0.2667rem; }
+  .input_div > input {
+    border-radius: 0.1067rem;
+    width: 100%;
+    height: 1.1467rem;
+    text-indent: 0.4rem;
+    line-height: 1.1467rem;
+    border: 1px solid #ccc;
+    font-size: 0.4267rem;
+    color: #333;
+  }
+  .colspan { width: 6.88rem; margin: 0 auto 0.5333rem; }
+  .colspan > input {
+    width: 51.8%;
+    height: 1.1467rem;
+    border-radius: 0.1067rem 0 0 0.1067rem;
+    border: 1px solid #ccc;
+    border-right: none;
+    font-size: 0.4267rem;
+    text-indent: 0.4rem;
+  }
+  .colspan > button {
+    width: 47.7%;
+    background: #ff5e4c;
+    height: 1.1733rem;
+    border-radius: 0 0.1067rem 0.1067rem 0;
+    font-size: 0.3467rem;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+  }
+  .nc-container { margin-bottom: 0.2667rem; }
+  .cancel, .confirm {
+    cursor: pointer;
+    width: 3.1467rem;
+    height: 1.1467rem;
+    text-align: center;
+    line-height: 1.1467rem;
+    font-size: 0.4267rem;
+    border-radius: 0.1067rem;
+  }
+  .cancel { color: #999; border: 2px solid #ccc; }
+  .confirm { background: #ff5e4c; color: #fff; border: 2px solid #ff5e4c; }
+  .success_popup {
+    display: none;
+    position: fixed;
+    z-index: 10;
+    left: 50%;
+    top: 50%;
+    margin-top: -6rem;
+    margin-left: -4.2133rem;
+    width: 8.4267rem;
+    height: 11.8667rem;
+    background: url('http://shop.eoffcn.com/statics/coupon_code/img/success_popup2-3bac325aba.png') top center no-repeat;
+    background-size: cover;
+  }
+  .success_popup.show { display: block; }
+  .success_div { width: 5.5733rem; margin-left: 1.2667rem; }
+  .success_popup .use_juan { padding-top: 3.9333rem; height: auto; }
+  .success_popup .use_mon { font-size: 0.4rem; color: #ff5e4c; margin-bottom: 0; }
+  .success_popup .use_mon > span { font-size: 0.96rem; }
+  .success_popup .use_rule { font-size: 0.4267rem; color: #ff5e4c; margin-bottom: 1.1333rem; }
+  .success_popup .use_time { font-size: 0.2933rem; color: #666; margin-bottom: 0.3333rem; }
+  .success_popup .application { cursor: pointer; text-align: center; margin-bottom: 0.7733rem; font-size: 0.32rem; color: #666; }
+  .success_popup .des {
+    width: 5.7333rem;
+    margin-left: 1.2rem;
+    text-align: left;
+    line-height: 0.4533rem;
+    font-size: 0.2933rem;
+    color: #fff;
+  }
+  .shadow {
+    display: none;
+    position: fixed;
+    z-index: 5;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    opacity: 0.7;
+  }
+  .shadow.show { display: block; }
+  /* 修复 NC 样式 */
+  .page .nc-container #nc_1_wrapper,
+  .page .nc-container.tb-login #nc_1_wrapper { width: 518px !important; }
+  .page #popup .nc_scale { height: 34px !important; border: 2px solid #ccc !important; background: #fff !important; border-radius: 4px !important; overflow: hidden; }
+  .page #popup .nc_scale .btn_slide { width: 34px !important; height: 34px !important; }
+  .nc-container .nc_scale .nc_bg { background: #7ac660; }
+  .nc_scale { width: auto; height: 34px; background: #e8e8e8; position: relative; margin: 0; padding: 0; }
+  .nc_scale .btn_slide {
+    text-align: center;
+    width: 34px;
+    height: 32px;
+    line-height: 32px;
+    border: 1px solid #ccc;
+    position: absolute;
+    left: 0;
+    cursor: move;
+    background: #fff;
+    background-image: none;
+  }
+  .scale_text {
+    width: 100%;
+    height: 100%;
+    text-align: center;
+    position: absolute;
+    z-index: 1;
+    background: transparent;
+    color: #999;
+    line-height: 34px;
+    font-size: 12px;
+  }
+  .nc_ok { background: #7ac660; }
+  .nc-container .nc_scale .btn_ok { cursor: default; line-height: 34px; text-align: center; font-size: 20px; background: #fff; z-index: 3; color: #7ac660; }
+</style>
+</head>
+<body>
+
+<div class="debug-bar">🔧 调试模式 - NC验证已伪造，不调真实阿里接口</div>
+
+<div class="page">
+  <div class="bg">
+    <div class="use_juan" id="use_juan">
+      <div class="use_mon"><span class="mon">80</span>元</div>
+      <div class="use_rule">满800元可用</div>
+      <div class="use_time">有效期：自领取后1天内可用</div>
+    </div>
+    <div class="get no_login" id="btn_get">立即领取</div>
+    <div class="no_use_goods">使用规则 &gt;</div>
+  </div>
+</div>
+
+<div class="shadow" id="shadow"></div>
+
+<!-- 领取弹窗 -->
+<div class="popup" id="popup">
+  <div class="get_title">领取优惠码</div>
+  <div class="input_div">
+    <input type="text" id="phone" placeholder="请输入领取优惠券的手机号">
+  </div>
+  <!-- 伪造的滑块验证 -->
+  <div class="nc-container" id="captcha" style="width:518px;height:34px;background:#e8e8e8;border-radius:4px;position:relative;overflow:hidden;cursor:default;">
+    <div style="position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#999;pointer-events:none;" id="nc_tip_text">滑块，拖动到最右边</div>
+    <div id="nc_slider_track" style="position:absolute;left:0;top:0;bottom:0;width:0;background:#7ac660;transition:width 0.1s;" id="nc_bg"></div>
+    <div id="nc_slider_handle" style="position:absolute;left:0;top:0;width:34px;height:34px;background:#fff;border:1px solid #ccc;border-radius:4px;cursor:move;display:flex;align-items:center;justify-content:center;font-size:14px;z-index:2;user-select:none;" onmousedown="startDrag(event)" ontouchstart="startDrag(event)">
+      <span style="color:#7ac660;">⇢</span>
+    </div>
+  </div>
+  <div style="font-size:11px;color:#52c41a;margin-bottom:8px;display:none;" id="nc_success_tip">✅ 验证通过</div>
+  <div class="colspan">
+    <input class="l" id="message" name="message" type="text" placeholder="请输入验证码" style="width:51.8%;height:1.1467rem;border-radius:0.1067rem 0 0 0.1067rem;border:1px solid #ccc;border-right:none;font-size:0.4267rem;text-indent:0.4rem;">
+    <button class="r" id="get_message" style="width:47.7%;background:#ff5e4c;height:1.1733rem;border-radius:0 0.1067rem 0.1067rem 0;font-size:0.3467rem;color:#fff;border:none;cursor:pointer;">发送验证码</button>
+  </div>
+  <div class="cancel l" id="btn_cancel">取消</div>
+  <div class="confirm r" id="btn_confirm">确认</div>
+  <div style="clear:both;"></div>
+</div>
+
+<!-- 成功弹窗 -->
+<div class="success_popup" id="success_popup">
+  <div class="success_div">
+    <div class="use_juan">
+      <div class="use_mon"><span class="mon">80</span>元</div>
+      <div class="use_rule">满800元可用</div>
+      <div class="use_time">有效期：自领取后1天内可用</div>
+    </div>
+    <div class="application">使用规则 &gt;</div>
+  </div>
+  <div class="des">优惠券已放入账号 <span class="use_phone" id="success_phone"></span> 中</div>
+</div>
+
+<script src="http://shop.eoffcn.com/statics/coupon_code/js/jquery-3a72846014.min.js"></script>
+<script>
+// ========== 滑块拖拽逻辑（纯前端模拟） ==========
+var ncVerified = false;
+var nc_sig = '', nc_token = '', nc_sessionId = '';
+
+function startDrag(e) {
+  if (ncVerified) return;
+  e.preventDefault();
+  var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  var handle = document.getElementById('nc_slider_handle');
+  var track = document.getElementById('nc_slider_track');
+  var tipText = document.getElementById('nc_tip_text');
+  var container = document.getElementById('captcha');
+  var containerW = container.offsetWidth;
+  var handleW = handle.offsetWidth;
+  var maxLeft = containerW - handleW;
+
+  var startX = clientX - handle.offsetLeft;
+
+  function onMove(e) {
+    var cx = e.touches ? e.touches[0].clientX : e.clientX;
+    var left = cx - startX;
+    left = Math.max(0, Math.min(left, maxLeft));
+    handle.style.left = left + 'px';
+    track.style.width = left + 'px';
+
+    if (left >= maxLeft - 2) {
+      // 完成
+      handle.style.left = maxLeft + 'px';
+      track.style.width = maxLeft + 'px';
+      handle.innerHTML = '<span style="color:#7ac660;">✓</span>';
+      tipText.textContent = '验证通过';
+      tipText.style.color = '#7ac660';
+      ncVerified = true;
+
+      // 写入假 sig 数据（模拟 NC callback）
+      nc_sig = 'fake_sig_' + Date.now();
+      nc_sessionId = 'fake_session_' + Date.now();
+      nc_token = 'FFFF0N00000000006F63:' + Date.now() + ':0.1';
+
+      document.getElementById('nc_success_tip').style.display = 'block';
+      document.getElementById('captcha').style.border = '2px solid #7ac660';
+
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      document.removeEventListener('touchmove', onMove);
+      document.removeEventListener('touchend', onUp);
+    }
+  }
+
+  function onUp() {
+    if (!ncVerified) {
+      // 没拖到头，弹回
+      handle.style.transition = 'left 0.2s';
+      track.style.transition = 'width 0.2s';
+      handle.style.left = '0';
+      track.style.width = '0';
+      setTimeout(function() {
+        handle.style.transition = '';
+        track.style.transition = '';
+      }, 200);
+    }
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    document.removeEventListener('touchmove', onMove);
+    document.removeEventListener('touchend', onUp);
+  }
+
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+  document.addEventListener('touchmove', onMove, { passive: false });
+  document.addEventListener('touchend', onUp);
+}
+
+// ========== 弹窗逻辑 ==========
+document.getElementById('btn_get').addEventListener('click', function() {
+  document.getElementById('popup').classList.add('show');
+  document.getElementById('shadow').classList.add('show');
+});
+
+document.getElementById('btn_cancel').addEventListener('click', function() {
+  document.getElementById('popup').classList.remove('show');
+  document.getElementById('shadow').classList.remove('show');
+  ncVerified = false;
+  document.getElementById('nc_slider_handle').style.left = '0';
+  document.getElementById('nc_slider_track').style.width = '0';
+  document.getElementById('nc_slider_handle').innerHTML = '<span style="color:#7ac660;">⇢</span>';
+  document.getElementById('nc_tip_text').textContent = '滑块，拖动到最右边';
+  document.getElementById('nc_tip_text').style.color = '#999';
+  document.getElementById('nc_success_tip').style.display = 'none';
+  document.getElementById('captcha').style.border = '';
+  document.getElementById('phone').value = '';
+  document.getElementById('message').value = '';
+});
+
+document.getElementById('shadow').addEventListener('click', function() {
+  document.getElementById('popup').classList.remove('show');
+  document.getElementById('shadow').classList.remove('show');
+  document.getElementById('success_popup').classList.remove('show');
+});
+
+// ========== 发送验证码（fake，不调真实接口）==========
+document.getElementById('get_message').addEventListener('click', function() {
+  var phone = document.getElementById('phone').value;
+  var reg = /^1[3456789]\d{9}$/;
+  if (!phone) { alert('请输入手机号'); return; }
+  if (!reg.test(phone)) { alert('请输入合法手机号'); return; }
+  if (!ncVerified) { alert('请拖动滑块进行验证'); return; }
+
+  // 模拟发短信（fake）
+  var btn = document.getElementById('get_message');
+  var countdown = 60;
+  btn.style.display = 'none';
+  var countdownBtn = document.createElement('button');
+  countdownBtn.className = 'r';
+  countdownBtn.style.cssText = 'width:47.7%;background:#ccc;height:1.1733rem;border-radius:0 0.1067rem 0.1067rem 0;font-size:0.3467rem;color:#fff;border:none;';
+  countdownBtn.textContent = '重发验证码(60s)';
+  btn.parentNode.appendChild(countdownBtn);
+
+  var timer = setInterval(function() {
+    countdown--;
+    countdownBtn.textContent = '重发验证码(' + countdown + 's)';
+    if (countdown <= 0) {
+      clearInterval(timer);
+      countdownBtn.remove();
+      btn.style.display = 'block';
+    }
+  }, 1000);
+
+  // fake 成功回调
+  setTimeout(function() {
+    alert('短信已发送到您的手机，请注意查收（伪造）');
+  }, 500);
+});
+
+// ========== 确认领取（fake，不调真实接口）==========
+document.getElementById('btn_confirm').addEventListener('click', function() {
+  var phone = document.getElementById('phone').value;
+  var message = document.getElementById('message').value;
+  var reg = /^1[3456789]\d{9}$/;
+  if (!phone) { alert('请输入手机号'); return; }
+  if (!reg.test(phone)) { alert('请输入合法手机号'); return; }
+  if (!ncVerified) { alert('请拖动滑块进行验证'); return; }
+  if (!message) { alert('请输入验证码'); return; }
+
+  var newPhone = phone.substr(0, 3) + '****' + phone.substr(7);
+  document.getElementById('success_phone').textContent = newPhone;
+  document.getElementById('popup').classList.remove('show');
+  document.getElementById('shadow').classList.remove('show');
+  document.getElementById('success_popup').classList.add('show');
+  document.getElementById('success_popup').style.display = 'block';
+});
+</script>
+
+</body>
+</html>

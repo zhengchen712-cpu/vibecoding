@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<title>领取优惠码</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+	<meta http-equiv="Cache-Control" content="no-transform" />
+	<meta http-equiv="Cache-Control" content="no-siteapp" />
+    <script type="text/javascript" charset="utf-8" src="//m.eoffcn.com/statics/js/flexible.js"></script>
+    <script type="text/javascript" charset="utf-8" src="//m.eoffcn.com/statics/js/flexible_css.js"></script>
+	<link rel="stylesheet" href="/statics/coupon_code/css/style-957a396de7.css">
+	
+	<link rel="stylesheet" href="/statics/coupon_code/css/special-font-082d319c22.css">
+	<script type="text/javascript" src="//statics.eoffcn.com/statics/js/index/jquery.min.js"></script>
+	<script type="text/javascript" src="/statics/coupon_code/js/jquery-3a72846014.min.js"></script>
+	<script type="text/javascript" charset="utf-8" src="/statics/coupon_code/js/nc-7602f72b5c.js"></script>
+	<script type="text/javascript" src="/statics/coupon_code/js/bind-verify-4d69074f4c.js"></script>
+	<script type="text/javascript" src="/statics/coupon_code/js/fn-c5fe7da427.js"></script>
+	<script>
+(function(win, export_obj) {
+    win['TeaAnalyticsObject'] = export_obj;
+    if (!win[export_obj]) {
+        function _collect() {
+            _collect.q.push(arguments);
+        }
+        _collect.q = _collect.q || [];
+        win[export_obj] = _collect;
+    }
+    win[export_obj].l = +new Date();
+})(window, 'collectEvent');
+</script>
+<script async src="https://lf3-data.volccdn.com/obj/data-static/log-sdk/collect/5.0/collect-rangers-v5.1.12.js"></script>
+<script>
+    window.collectEvent('init', {
+        app_id:20004265,
+        log: true,
+		enable_native: true,
+        channel_domain: 'https://gator.volces.com',
+        disable_sdk_monitor:true, //用于禁止SDK启动后自身监控事件 onload 的上报
+		disable_auto_pv: true
+    });
+    window.collectEvent('start')
+</script>
+</head>
+<body>
+	<div class="page">
+		<div class="shadow"></div>
+		<div class="p_title">领取优惠码</div>
+		<div class="bg">
+			<div class="common">
+				<div class="use_juan">
+					<div class="use_mon"><span class="mon"></span></div>
+					<div class="use_rule"><span></span></div>
+					<div class="use_time"></div>
+				</div>
+				<div class="get no_login">立即领取</div>
+				<div class="failure">活动已失效</div>
+				<div class="no_use_goods"><span>使用规则</span><div class="go_icon"></div></div>
+			</div>
+		</div>
+		<!-- 领取弹窗 -->
+		<div class="popup" id="popup">
+			<div class="get_title">领取优惠码</div>
+			<div class="input_div">
+                <input type="text" id="phone" placeholder="请输入领取优惠券的手机号">
+            </div>
+            <div id="captcha" class="nc-container"></div>
+            <div class="colspan">
+                <input class="l" id="message" name="message" type="text" placeholder="请输入验证码">
+                <button class="r" id="get_message">发送验证码</button>
+                <button class="r" id="countdown" style="display: none;">重发验证码(60s)</button>
+                <div class="clear"></div>
+            </div>
+            <div class="cancel l">取消</div>
+            <div class="confirm r">确认</div>
+            <div class="clear"></div>
+		</div>
+		<!-- 不可用商品 -->
+		<div class="no_use_div no_use_div1">
+			<div class="close"></div>
+			<h1 class="h1">使用规则</h1>
+			<div class="content">
+				<p></p>
+			</div>
+		</div>
+		<div class="success_popup">
+			<div class="success_div">
+				<div class="use_juan">
+					<div class="use_mon"><span class="mon"></span></div>
+					<div class="use_rule"></div>
+					<div class="use_time"></div>
+				</div>
+				<div class="application"><span>使用规则</span><div class="go_icon"></div></div>
+			</div>
+			<div class="des">优惠券已放入账号<span class="use_phone"></span>  中（新用户账号密码已通过短信发送到您的手机）<br>请登录APP或PC端学习中心，在我的优惠码中查看</div>
+		</div>
+	</div>
+	<p style="display:none;">
+	    <script language="javascript" src="http://m.eoffcn.com/meoffcntj.js"></script>
+	    <script language="javascript" src="http://www.offcn.com/statics/js/bdbot.js"></script>
+	</p>
+	<script>
+        (function () {
+            var bp = document.createElement('script');
+            var curProtocol = window.location.protocol.split(':')[0];
+            if (curProtocol === 'https') {
+                bp.src = 'https://zz.bdstatic.com/linksubmit/push.js';
+            }
+            else {
+                bp.src = 'http://push.zhanzhang.baidu.com/push.js';
+            }
+            var s = document.getElementsByTagName("script")[0];
+            s.parentNode.insertBefore(bp, s);
+        })();
+    </script>
+</body>
+</html>
