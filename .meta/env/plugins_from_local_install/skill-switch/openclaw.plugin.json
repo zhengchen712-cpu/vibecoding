@@ -1,0 +1,11 @@
+{
+  "id": "skill-switch",
+  "enabledByDefault": true,
+  "name": "Skill Switch",
+  "description": "Switch active skill for the current session and clean up tool call history",
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}
