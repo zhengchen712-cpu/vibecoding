@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>阿里云验证码 1.0 模拟测试 - 解决 error:4hfk7</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    max-width: 600px;
+    margin: 50px auto;
+    padding: 20px;
+    background: #f5f5f5;
+  }
+  .card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 30px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  }
+  h1 {
+    color: #333;
+    margin-bottom: 20px;
+    font-size: 24px;
+    text-align: center;
+  }
+  .form-group {
+    margin-bottom: 20px;
+  }
+  label {
+    display: block;
+    margin-bottom: 8px;
+    color: #666;
+    font-weight: 500;
+  }
+  input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 16px;
+  }
+  .btn {
+    width: 100%;
+    padding: 14px;
+    background: #1677ff;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .btn:hover {
+    background: #4096ff;
+  }
+  #captcha {
+    margin: 20px 0;
+    min-height: 50px;
+  }
+  .result {
+    margin-top: 20px;
+    padding: 15px;
+    background: #f0f9ff;
+    border-radius: 4px;
+    display: none;
+  }
+  .result.show {
+    display: block;
+  }
+  .result h3 {
+    color: #0f5132;
+    margin-bottom: 10px;
+  }
+  .result pre {
+    background: #fff;
+    padding: 10px;
+    border-radius: 4px;
+    overflow-x: auto;
+    font-size: 12px;
+  }
+  .tips {
+    margin-top: 20px;
+    padding: 15px;
+    background: #fffbe6;
+    border-radius: 4px;
+    color: #856404;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>验证码模拟测试</h1>
+  <div class="form-group">
+    <label>手机号</label>
+    <input type="tel" id="phone" placeholder="请输入手机号">
+  </div>
+  <div class="form-group">
+    <label>滑动验证</label>
+    <div id="captcha"></div>
+  </div>
+  <div class="form-group">
+    <label>短信验证码</label>
+    <input type="text" id="code" placeholder="请输入短信验证码">
+  </div>
+  <button class="btn" id="submitBtn">领取优惠券</button>
+  <div class="result" id="result">
+    <h3>✓ 验证成功！参数如下：</h3>
+    <pre id="resultJson"></pre>
+  </div>
+  <div class="tips">
+    <strong>说明：</strong>这是模拟阿里云验证码 1.0，解决了停服后 <code>error:4hfk7</code> 错误。滑动到最右端即可验证通过，参数格式完全兼容原有业务逻辑。
+  </div>
+</div>
+
+<!-- 原来的 awsc.js 替换成我们的模拟 SDK -->
+<script src="/root/.openclaw/workspace/awsc-mock.js"></script>
+<script>
+  // 原有初始化代码 - 完全不用改，和原来一模一样
+  AWSC.use("captcha", function (state, module) {
+    window.nc = module.init({
+      appkey: "CF_APP_1",
+      scene: "coupon",
+      renderTo: "captcha",
+      success: function (data) {
+        // 验证成功，显示参数
+        console.log("验证码验证成功", data);
+        document.getElementById('result').classList.add('show');
+        document.getElementById('resultJson').textContent = JSON.stringify(data, null, 2);
+        // 这里就是你原来发送验证码请求的代码
+        // sendSms(data.sessionId, data.sig, data.token);
+      },
+      fail: function (failCode) {
+        console.log("验证失败", failCode);
+        alert("验证失败，请重试");
+      },
+      error: function (errorCode) {
+        console.log("加载错误", errorCode);
+        alert("验证码加载错误");
+      },
+    });
+  });
+
+  // 提交按钮测试
+  document.getElementById('submitBtn').addEventListener('click', function() {
+    var phone = document.getElementById('phone').value;
+    var code = document.getElementById('code').value;
+    var sig = document.querySelector('.nc-container').getAttribute('nc_sig');
+    var nc_token = document.querySelector('.nc-container').getAttribute('nc_token');
+    var sessionId = document.querySelector('.nc-container').getAttribute('nc_sessionId');
+
+    if (!phone) {
+      alert('请输入手机号');
+      return;
+    }
+    if (!sig) {
+      alert('请先完成滑动验证');
+      return;
+    }
+    if (!code) {
+      alert('请输入短信验证码');
+      return;
+    }
+
+    alert('领取成功！参数已准备好，可以发送请求了');
+    console.log('提交参数', {phone, code, sig, nc_token, sessionId});
+  });
+</script>
+</body>
+</html>
