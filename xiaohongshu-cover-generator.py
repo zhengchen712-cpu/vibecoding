@@ -82,6 +82,14 @@ def compose_cover(main_title, sub_title, building_image_path, output_path):
     image = Image.new('RGB', (size, size), background_color)
     draw = ImageDraw.Draw(image)
     
+    # 中文字体候选路径
+    font_candidates = [
+        "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+        "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+        "simhei.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ]
+    
     # 粘贴建筑背景图（放在底部，占 45% 高度，透明度 40%）
     try:
         building_img = Image.open(building_image_path).convert('RGBA')
@@ -94,14 +102,22 @@ def compose_cover(main_title, sub_title, building_image_path, output_path):
         print(f"⚠️ 粘贴建筑背景失败: {e}，只用纯色背景")
     
     # 添加主标题（金色）
-    # 尝试加载中文字体
-    try:
-        main_font = ImageFont.truetype("simhei.ttf", 72)
-    except:
+    # 尝试加载中文字体 - 系统中文字体路径
+    font_candidates = [
+        "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+        "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+        "simhei.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ]
+    main_font = None
+    for font_path in font_candidates:
         try:
-            main_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 72)
+            main_font = ImageFont.truetype(font_path, 72)
+            break
         except:
-            main_font = ImageFont.load_default(size=72)
+            continue
+    if main_font is None:
+        main_font = ImageFont.load_default(size=72)
     
     # 金色 #d4af37
     main_color = (212, 175, 55)
@@ -120,13 +136,16 @@ def compose_cover(main_title, sub_title, building_image_path, output_path):
     draw.text((main_x, main_y), main_title, font=main_font, fill=main_color)
     
     # 添加副标题（银色）
-    try:
-        sub_font = ImageFont.truetype("simhei.ttf", 42)
-    except:
+    # 尝试加载中文字体 - 系统中文字体路径
+    sub_font = None
+    for font_path in font_candidates:
         try:
-            sub_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 42)
+            sub_font = ImageFont.truetype(font_path, 42)
+            break
         except:
-            sub_font = ImageFont.load_default(size=42)
+            continue
+    if sub_font is None:
+        sub_font = ImageFont.load_default(size=42)
     
     # 银色 #c0c0c0
     sub_color = (192, 192, 192)
@@ -146,13 +165,16 @@ def compose_cover(main_title, sub_title, building_image_path, output_path):
     # 添加 logo（右上角浅色）
     logo_text = "天津就业服务"
     logo_color = (212, 175, 55)
-    try:
-        logo_font = ImageFont.truetype("simhei.ttf", 24)
-    except:
+    # 尝试加载中文字体 - 系统中文字体路径
+    logo_font = None
+    for font_path in font_candidates:
         try:
-            logo_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 24)
+            logo_font = ImageFont.truetype(font_path, 24)
+            break
         except:
-            logo_font = ImageFont.load_default(size=24)
+            continue
+    if logo_font is None:
+        logo_font = ImageFont.load_default(size=24)
     
     # 右上角
     logo_bbox = draw.textbbox((0, 0), logo_text, font=logo_font)
