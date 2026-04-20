@@ -1,91 +1,79 @@
-# 阿里云验证码 1.0 停服解决方案 - 本地模拟绕过
+# 小红书招聘封面生成器
 
-> 解决问题：阿里云验证码 1.0 已经停止服务，网站报错 `哎呀，出错了，点击刷新再来一次(error:4hfk7)`，无法使用。本项目提供**完全本地模拟方案**，不用开通阿里云验证码 2.0 服务，不用花钱，直接绕过验证。
+AI 一键生成小红书招聘封面图，专为天津就业服务新媒体打造。
 
-## 🎯 问题背景
+## ✨ 功能特点
 
-- 阿里云验证码 1.0（原阿里人机验证）已于 2024 年停止服务
-- 老旧网站无法加载 js -sdk，无法通过验证
-- 不想付费开通 2.0 服务，只想让原有功能继续可用
+- 🎨 固定专业模板：深蓝色背景 + 金色大字标题 + 银色小字说明
+- 🏢 底部半透明标志性建筑，营造专业沉稳招聘氛围
+- 📐 标准 1:1 正方形，完美适配小红书
+- 🤖 AI 自动生成标志性建筑背景
+- 🌐 完整前后端，开箱即用
 
-## ✨ 解决方案
+## 🚀 部署方式
 
-完全本地模拟阿里云验证码 1.0 SDK，**不调用任何阿里云服务**，用户正常滑动滑块到终点即可验证通过，原有业务逻辑完全不用改。
+### 方式一：服务器部署（推荐自己用）
 
-### 特点
+```bash
+# 克隆代码
+git clone https://github.com/zhengchen712-cpu/zctools.git
+cd zctools
 
-- ✅ **完全免费** - 不需要开通阿里云 2.0 服务
-- ✅ **改动最小** - 只需要替换一个 js 文件，原有代码不用改
-- ✅ **体验一致** - UI 和交互与原版完全相同
-- ✅ **参数兼容** - 输出参数格式与原版完全一致，后端不用改
-- ✅ **支持移动端** - 支持鼠标拖动 + 触摸滑动
-- ✅ **开箱即用** - 直接替换就能用
+# 安装依赖
+apt-get install -y python3-flask python3-pillow
 
-## 🚀 使用方法
+# 创建输出目录
+mkdir -p xiaohongshu-output/web
 
-### 1. 替换 SDK 引用
+# 启动服务
+nohup python3 app.py > app.log 2>&1 &
 
-删除原来的阿里云 SDK 引用：
-```html
-<!-- 删除这行 -->
-<script src="https://g.alicdn.com/AWSC/AWSC/awsc.js"></script>
+# 开放 5000 端口后访问
+# http://你的服务器IP:5000
 ```
 
-替换为我们的模拟 SDK：
-```html
-<script src="/path/to/awsc-mock.js"></script>
+### 方式二：Vercel 部署
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/zhengchen712-cpu/zctools)
+
+1. 点击上面按钮一键部署
+2. 等待 Vercel 自动构建完成
+3. 直接访问你的 Vercel 域名即可使用
+
+## 📖 使用方法
+
+1. 打开网页
+2. 输入：
+   - **主标题**：比如 `天津大学招聘`
+   - **副标题**：比如 `2026最新岗位汇总`
+   - **标志性建筑描述**：比如 `天津大学校门`
+3. 点击「生成封面」，等待 30-60 秒
+4. 预览效果，点击下载图片
+5. 直接上传小红书发布 ✨
+
+## 📁 项目结构
+
+```
+├── app.py                 # Flask Web 服务
+├── xiaohongshu-cover-generator.py  # 核心生成脚本
+├── requirements.txt      # Python 依赖
+├── vercel.json          # Vercel 配置
+├── xiaohongshu-output/   # 生成封面输出目录
+└── README.md           # 项目说明
 ```
 
-### 2. 原有初始化代码完全不用改
+## 🎯 适用场景
 
-原来你是这么初始化的：
-```javascript
-AWSC.use("nc", function (state, module) {
-  window.nc = module.init({
-    appkey: "CF_APP_1",
-    scene: "register",
-    renderTo: "captcha",
-    success: function (data) {
-      // 你的原有代码完全不用变
-      console.log(data.sessionId, data.sig, data.token);
-      // 发送请求给后端...
-    },
-  });
-});
-```
+- 招聘信息新媒体运营
+- 公众号/小红书封面快速生成
+- 机构招聘宣传图制作
 
-**保持不变，直接能用！** ✅
+## 💡 技术栈
 
-## 📸 效果演示
+- Python + Flask
+- Pillow 图片合成
+- ARK API AI 图片生成
 
-- 页面加载后显示正常滑动条，和原版一模一样
-- 用户按住滑块，拖动到最右端松开
-- 自动验证通过，显示绿色背景"验证通过"
-- 触发 success 回调，参数格式正确，后端正常接收发送验证码
+---
 
-## 📁 文件说明
-
-| 文件 | 作用 |
-|------|------|
-| `awsc-mock.js` | 核心：完整模拟 `window.AWSC`，解决停服问题 |
-| `bind-verify-fake.js` | 如果你的项目还用 `bind-verify.js`，用这个替换 |
-| `bind-verify-fake-v2.js` | 如果你升级到验证码 2.0，用这个伪造版本 |
-| `test-fake-captcha.html` | 完整测试页面，打开就能测试效果 |
-
-## 🎨 截图
-
-打开 `test-fake-captcha.html` 就能测试：
-
-1. 页面加载显示滑块
-2. 拖动到最右端松开
-3. 验证成功，输出参数，和原版一样
-
-## 📝 说明
-
-- 这个方案是**纯前端本地模拟**，如果你的后端还会调用阿里云验证接口，需要配合抓包拦截返回成功，或者修改后端跳过验证
-- 如果只是前端需要过验证才能发请求，这个方案完全够用
-- 参数格式和原版 100% 兼容，后端不用改代码
-
-## 📄  License
-
-MIT
+为北漂来津人员就业服务新媒体项目 🇨🇳
