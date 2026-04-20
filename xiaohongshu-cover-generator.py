@@ -90,10 +90,10 @@ def compose_cover(main_title, sub_title, building_image_path, output_path):
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     ]
     
-    # 粘贴建筑背景图（放在底部，占 45% 高度，透明度 40%）
+    # 粘贴建筑背景图（放在底部，占 35% 高度，给文字留出更多空间）
     try:
         building_img = Image.open(building_image_path).convert('RGBA')
-        building_img = building_img.resize((size, int(size * 0.45)))
+        building_img = building_img.resize((size, int(size * 0.35)))
         
         # 放在底部
         image.paste(building_img, (0, size - building_img.height), building_img)
@@ -112,23 +112,23 @@ def compose_cover(main_title, sub_title, building_image_path, output_path):
     main_font = None
     for font_path in font_candidates:
         try:
-            main_font = ImageFont.truetype(font_path, 72)
+            main_font = ImageFont.truetype(font_path, 80)
             break
         except:
             continue
     if main_font is None:
-        main_font = ImageFont.load_default(size=72)
+        main_font = ImageFont.load_default(size=80)
     
     # 金色 #d4af37
     main_color = (212, 175, 55)
     shadow_color = (0, 0, 0)
     
-    # 计算文字位置（居中偏上，15% 位置）
+    # 计算文字位置（居中偏上，给标题留出更多空间，10% 位置）
     main_bbox = draw.textbbox((0, 0), main_title, font=main_font)
     main_width = main_bbox[2] - main_bbox[0]
     main_height = main_bbox[3] - main_bbox[1]
     main_x = (size - main_width) // 2
-    main_y = int(size * 0.15)
+    main_y = int(size * 0.10)
     
     # 画文字阴影
     draw.text((main_x + 2, main_y + 2), main_title, font=main_font, fill=shadow_color)
@@ -140,22 +140,22 @@ def compose_cover(main_title, sub_title, building_image_path, output_path):
     sub_font = None
     for font_path in font_candidates:
         try:
-            sub_font = ImageFont.truetype(font_path, 42)
+            sub_font = ImageFont.truetype(font_path, 48)
             break
         except:
             continue
     if sub_font is None:
-        sub_font = ImageFont.load_default(size=42)
+        sub_font = ImageFont.load_default(size=48)
     
     # 银色 #c0c0c0
     sub_color = (192, 192, 192)
     
-    # 计算文字位置（居中，45% 位置）
+    # 计算文字位置（居中，35% 位置，给标题留出空间）
     sub_bbox = draw.textbbox((0, 0), sub_title, font=sub_font)
     sub_width = sub_bbox[2] - sub_bbox[0]
     sub_height = sub_bbox[3] - sub_bbox[1]
     sub_x = (size - sub_width) // 2
-    sub_y = int(size * 0.45)
+    sub_y = int(size * 0.35)
     
     # 阴影
     draw.text((sub_x + 1, sub_y + 1), sub_title, font=sub_font, fill=shadow_color)
