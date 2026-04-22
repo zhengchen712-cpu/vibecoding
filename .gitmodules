@@ -1,3 +1,6 @@
 [submodule "openclaw"]
 	path = openclaw
 	url = https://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@github.com/zhengchen712-cpu/openclaw.git
+[submodule "huakuaiyanzheng"]
+	path = huakuaiyanzheng
+	url = git@github.com:zhengchen712-cpu/huakuaiyanzheng.git
