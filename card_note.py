@@ -210,7 +210,7 @@ class CardNoteSystem:
         return image_path
 
     def create_card(self, content):
-        """创建一张新卡片"""
+        """创建一张新卡片（轻量化，默认不生成图片）"""
         # 1. 提取标签
         clean_content, tags = self._extract_tags(content)
 
@@ -241,10 +241,22 @@ class CardNoteSystem:
         self.index["cards"].append(card_data)
         self._save_index()
 
-        # 7. 生成配图
-        image_path = self._generate_card_image(clean_content, tags, card_id)
+        return card_data
 
-        return card_data, image_path
+    def generate_card_image(self, card_id):
+        """单独生成某张卡片的配图，需要的时候再调用"""
+        # 找到卡片
+        card = None
+        for c in self.index["cards"]:
+            if c["cardId"] == card_id:
+                card = c
+                break
+
+        if not card:
+            return None
+
+        # 生成配图
+        return self._generate_card_image(card["content"], card["tags"], card_id)
 
     def search_cards(self, keyword=None, tag=None):
         """搜索卡片"""
@@ -284,12 +296,11 @@ def handle_message(message):
     # 2. 在记录模式下，保存卡片
     if waiting_for_content:
         waiting_for_content = False
-        card_data, image_path = card_system.create_card(message)
+        card_data = card_system.create_card(message)
 
         result = {
             "type": "card_created",
             "card": card_data,
-            "image_path": image_path,
             "message": f"""
 📇 卡片已保存 #{card_data['cardId']}
 
@@ -298,11 +309,37 @@ def handle_message(message):
 标签：{'  '.join([f'#{t}' for t in card_data['tags']])}
 
 🔗 相关卡片：{'  '.join(card_data['links']) if card_data['links'] else '暂无'}
+
+💡 需要配图，说「生成卡片配图 {card_data['cardId']}」
 """
         }
         return result
 
-    # 3. 搜索卡片
+    # 3. 单独生成配图
+    if message_lower.startswith("生成卡片配图") or message_lower.startswith("配图"):
+        # 提取卡片ID
+        card_id = message.replace("生成卡片配图", "").replace("配图", "").strip()
+        if not card_id:
+            return {
+                "type": "error",
+                "message": "请告诉我卡片ID，例如：生成卡片配图 C20260422001"
+            }
+
+        image_path = card_system.generate_card_image(card_id)
+        if image_path:
+            return {
+                "type": "image_generated",
+                "card_id": card_id,
+                "image_path": image_path,
+                "message": f"✅ 配图已生成：{card_id}"
+            }
+        else:
+            return {
+                "type": "error",
+                "message": f"找不到卡片 {card_id}"
+            }
+
+    # 4. 搜索卡片
     if message_lower.startswith("搜索卡片") or message_lower.startswith("找卡片"):
         keyword = message.replace("搜索卡片", "").replace("找卡片", "").strip()
         results = card_system.search_cards(keyword=keyword)
@@ -312,7 +349,7 @@ def handle_message(message):
             "message": f"找到 {len(results)} 张相关卡片"
         }
 
-    # 4. 按标签搜
+    # 5. 按标签搜
     if message.startswith("#"):
         tag = message[1:].strip()
         results = card_system.search_cards(tag=tag)
