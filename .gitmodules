@@ -4,3 +4,6 @@
 [submodule "huakuaiyanzheng"]
 	path = huakuaiyanzheng
 	url = git@github.com:zhengchen712-cpu/huakuaiyanzheng.git
+[submodule "agi188-homepage"]
+	path = agi188-homepage
+	url = git@github.com:zhengchen712-cpu/agi188-homepage.git
