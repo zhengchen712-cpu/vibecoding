@@ -1,0 +1,360 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>线索导入模板自动生成工具</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            max-width: 700px;
+            margin: 40px auto;
+            padding: 30px;
+            background-color: #f5f7fa;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .desc {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        .upload-group {
+            margin-bottom: 20px;
+        }
+        .upload-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+        }
+        .upload-group input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px dashed #dcdfe6;
+            border-radius: 8px;
+            background: #fafafa;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        .upload-group input[type="file"]:hover {
+            border-color: #409eff;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background-color: #409eff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-top: 10px;
+        }
+        button:hover:not(:disabled) {
+            background-color: #66b1ff;
+        }
+        button:disabled {
+            background-color: #a0cfff;
+            cursor: not-allowed;
+        }
+        #status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            display: none;
+        }
+        .status-loading {
+            background-color: #e6f7ff;
+            color: #409eff;
+            display: block !important;
+        }
+        .status-success {
+            background-color: #f6ffed;
+            color: #52c41a;
+            display: block !important;
+        }
+        .status-error {
+            background-color: #fff2f0;
+            color: #ff4d4f;
+            display: block !important;
+        }
+        .tip {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #fffbe6;
+            border-radius: 8px;
+            color: #faad14;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>线索导入模板自动生成工具</h1>
+        <p class="desc">上传每日的注册数据表和用户行为表，自动帮您拆分渠道并生成符合要求的线索导入模板</p>
+        
+        <div class="upload-group">
+            <label for="regFile">1. 上传 注册数据表0405.xlsx</label>
+            <input type="file" id="regFile" accept=".xlsx,.xls">
+        </div>
+        
+        <div class="upload-group">
+            <label for="behaviorFile">2. 上传 用户行为表0405.xlsx</label>
+            <input type="file" id="behaviorFile" accept=".xlsx,.xls">
+        </div>
+
+        <button id="processBtn" onclick="processFiles()">开始处理并下载</button>
+
+        <div id="status"></div>
+
+        <div class="tip">
+            <strong>使用说明：</strong><br>
+            1. 工具会自动识别您电脑今日对应的注册用户列，精准筛选当日新增用户。<br>
+            2. 自动按注册渠道拆分文件，自动填充姓名（手机号后四位）、备注（用户全量浏览课程）等信息。<br>
+            3. 时段会自动根据当前时间判断：6:00-12:00为早上，12:00-14:00为中午，14:00-17:00为下午，17:00-24:00为白天。<br>
+            4. 处理完成后会自动下载各个渠道的独立xlsx模板文件，无需解压即可直接导入使用。
+        </div>
+    </div>
+
+    <script>
+        // 内置的模板数据 (从原始模板中提取)
+        const TEMPLATE_DATA = {
+            // 导入活动客户模版 - 前3行固定内容：说明、表头、示例
+            templateHeader: [
+                [
+                    "模板说明：\n    1.客户姓名、手机号码为必填项，如果为空则该行无法导入；\n    2.所属省份、所属地市请选择下拉框中的选项；\n    3.填写渠道名称时请注意与系统中名称保持一致，若系统判断不一致则该行无法导入；\n    4.系统自动分配线索名单规则：在此模板中填写了“外呼人账号”优先按照外呼人账号直接分配给对应的人，如果该字段为空，按照市场活动中的线索外呼组织分配，如果线索外呼组织为空，则默认分给模板中填写的外呼组织，如果没填写外呼组织则默认按照省市信息进行分配，如果都没有填写则按照手机号归属地自动分配。",
+                    null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null
+                ],
+                [
+                    "*客户姓名", "*手机号码", "毕业院校", "专业名称", "客户身份", "毕业年份", 
+                    "外呼组织", "所属省份", "所属地市", "参加活动时间", "渠道", "二级渠道", 
+                    "收集人账号", "外呼人账号", "备注", "关键词", "着陆页"
+                ],
+                [
+                    "示例1", "135****2018", "北京***大学", "化学**", "应届生", "2021", 
+                    "北京分校", "北京", "北京", "2018-11-06 00:00:00", "QQ群", "30字内", 
+                    "zjr31220", "zjr31220", "示例请勿删除", "有竞价关键词信息的可以填写", null
+                ]
+            ],
+            // 省市区参照 Sheet
+            provinceRef: [
+                ["北京","天津","河北","山西","内蒙古","辽宁","吉林","黑龙江","上海","江苏","浙江","安徽","福建","江西","山东","河南","湖北","湖南","广东","广西","海南","重庆","四川","贵州","云南","西藏","陕西","甘肃","青海","宁夏","新疆"],
+                ["北京","天津","石家庄","太原","呼和浩特","沈阳","长春","哈尔滨","上海","南京","杭州","合肥","福州","南昌","济南","郑州","武汉","长沙","广州","南宁","海口","重庆","成都","贵阳","昆明","拉萨","西安","兰州","西宁","银川","乌鲁木齐"],
+                [null,null,"唐山","大同","包头","大连","吉林","齐齐哈尔",null,"无锡","宁波","芜湖","厦门","景德镇","青岛","开封","黄石","株洲","韶关","柳州","三亚",null,"自贡","六盘水","曲靖","日喀则","铜川","嘉峪关","海东","石嘴山","克拉玛依"],
+                [null,null,"秦皇岛","阳泉","乌海","鞍山","四平","鸡西",null,"徐州","温州","蚌埠","莆田","萍乡","淄博","洛阳","十堰","湘潭","深圳","桂林","三沙",null,"攀枝花","遵义","玉溪","昌都","宝鸡","金昌","海北","吴忠","吐鲁番"],
+                [null,null,"邯郸","长治","赤峰","抚顺","辽源","鹤岗",null,"常州","嘉兴","淮南","三明","九江","枣庄","平顶山","宜昌","衡阳","珠海","梧州","儋州",null,"泸州","安顺","保山","林芝","咸阳","白银","黄南","固原","哈密"],
+                [null,null,"邢台","晋城","通辽","本溪","通化","双鸭山",null,"苏州","湖州","马鞍山","泉州","新余","东营","安阳","襄阳","邵阳","汕头","北海","五指山",null,"德阳","毕节","昭通","山南","渭南","天水","海南州","中卫","昌吉"]
+            ],
+            // 客户身份 Sheet
+            identityRef: [
+                ["在校生-大一",2029],
+                ["在校生-大二",2028],
+                ["在校生-大三",2027],
+                ["在校生-大四",2026],
+                ["社会待业",null],
+                ["在校生-大五",2026]
+            ]
+        };
+
+        // 获取当前日期字符串，用于文件名
+        function getDateStr() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}${m}${d}`;
+        }
+
+        // 根据当前时间自动判断时段
+        function getTimeSlot() {
+            const hour = new Date().getHours();
+            if (hour >= 6 && hour < 12) {
+                return "早上";
+            } else if (hour >= 12 && hour < 14) {
+                return "中午";
+            } else if (hour >= 14 && hour < 17) {
+                return "下午";
+            } else {
+                // 17:00 - 24:00 以及 0:00-6:00
+                return "白天";
+            }
+        }
+
+        async function processFiles() {
+            const regFileInput = document.getElementById('regFile');
+            const behaviorFileInput = document.getElementById('behaviorFile');
+            const statusEl = document.getElementById('status');
+            const btn = document.getElementById('processBtn');
+
+            if (!regFileInput.files[0] || !behaviorFileInput.files[0]) {
+                statusEl.className = 'status-error';
+                statusEl.textContent = '请先上传两个数据文件！';
+                return;
+            }
+
+            btn.disabled = true;
+            statusEl.className = 'status-loading';
+            statusEl.textContent = '正在处理文件，请稍候...';
+
+            try {
+                // 1. 读取用户行为表，构建映射
+                const behaviorData = await readFileAsArrayBuffer(behaviorFileInput.files[0]);
+                const behaviorWB = XLSX.read(behaviorData, { type: 'array' });
+                const behaviorSheet = behaviorWB.Sheets[behaviorWB.SheetNames[0]];
+                const behaviorJson = XLSX.utils.sheet_to_json(behaviorSheet);
+
+                const behaviorMap = {};
+                behaviorJson.forEach(row => {
+                    const phone = row['事件属性\n用户手机号'];
+                    const course = row['事件属性\n课程名称'];
+                    if (phone && course) {
+                        if (!behaviorMap[phone]) {
+                            behaviorMap[phone] = [];
+                        }
+                        // 去重
+                        if(!behaviorMap[phone].includes(course)) {
+                            behaviorMap[phone].push(course);
+                        }
+                    }
+                });
+
+                // 2. 读取注册表
+                const regData = await readFileAsArrayBuffer(regFileInput.files[0]);
+                const regWB = XLSX.read(regData, { type: 'array' });
+                const regSheet = regWB.Sheets[regWB.SheetNames[0]];
+                const regJson = XLSX.utils.sheet_to_json(regSheet);
+
+                // 找到【今天】对应的日期列
+                const now = new Date();
+                const todayY = now.getFullYear();
+                const todayM = String(now.getMonth() + 1).padStart(2, '0');
+                const todayD = String(now.getDate()).padStart(2, '0');
+                const todayColName = `${todayY}-${todayM}-${todayD}`; // 格式: YYYY-MM-DD
+                
+                let todayCol = null;
+                const headers = Object.keys(regJson[0] || {});
+                for (const h of headers) {
+                    if (h === todayColName) {
+                        todayCol = h;
+                        break;
+                    }
+                }
+
+                if (!todayCol) {
+                    throw new Error('在注册数据表中未找到日期列，请检查文件格式是否正确。');
+                }
+                console.log('Today column:', todayCol);
+
+                // 筛选今天列不为0的行
+                const todayUsers = regJson.filter(row => row[todayCol] != 0);
+                console.log('Filtered users:', todayUsers.length);
+
+                if (todayUsers.length === 0) {
+                    throw new Error('未找到今日有注册行为的用户。');
+                }
+
+                // 按渠道分组
+                const channelGroups = {};
+                todayUsers.forEach(user => {
+                    const channel = user['用户属性\n广告推广活动'] || '未知渠道';
+                    if (!channelGroups[channel]) {
+                        channelGroups[channel] = [];
+                    }
+                    channelGroups[channel].push(user);
+                });
+                console.log('Channels:', Object.keys(channelGroups));
+
+                // 逐个生成并下载独立的xlsx文件
+                const dateStr = getDateStr();
+                const timeSlot = getTimeSlot();
+
+                for (const channel in channelGroups) {
+                    const users = channelGroups[channel];
+                    console.log(`Processing channel: ${channel}, users: ${users.length}`);
+
+                    // 生成数据行
+                    const rows = [];
+                    users.forEach(user => {
+                        const phone = user['事件属性\n用户手机号'];
+                        const phoneStr = String(phone);
+                        const name = phoneStr.slice(-4); // 后四位
+                        const courses = behaviorMap[phone] || [];
+                        const remark = courses.join('; ');
+
+                        // 构造行数据，17列
+                        rows.push([
+                            name, phone, 
+                            null, null, null, null, 
+                            "全国营销中心三部", 
+                            null, null, null, null, null, null, null, 
+                            remark, 
+                            null, null
+                        ]);
+                    });
+
+                    // 组装整个Sheet
+                    const fullSheetData = [...TEMPLATE_DATA.templateHeader, ...rows];
+                    const ws = XLSX.utils.aoa_to_sheet(fullSheetData);
+
+                    // 创建Workbook
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, '导入活动客户模版');
+                    
+                    // 添加辅助Sheet
+                    const wsProvince = XLSX.utils.aoa_to_sheet(TEMPLATE_DATA.provinceRef);
+                    XLSX.utils.book_append_sheet(wb, wsProvince, '省市区参照');
+                    
+                    const wsIdentity = XLSX.utils.aoa_to_sheet(TEMPLATE_DATA.identityRef);
+                    XLSX.utils.book_append_sheet(wb, wsIdentity, '客户身份');
+
+                    // 生成文件名并直接下载
+                    const safeChannel = String(channel).replace(/[\/\\:*?"<>|]/g, '_');
+                    const filename = `线索导入模版_${safeChannel}_${dateStr}_${timeSlot}.xlsx`;
+                    
+                    const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                    const blob = new Blob([wbout], {type: 'application/octet-stream'});
+                    saveAs(blob, filename);
+                }
+
+                // 更新状态
+                statusEl.className = 'status-success';
+                statusEl.textContent = `处理完成！共处理 ${todayUsers.length} 位用户，拆分为 ${Object.keys(channelGroups).length} 个独立的xlsx文件，已自动为您下载。`;
+
+            } catch (err) {
+                console.error(err);
+                statusEl.className = 'status-error';
+                statusEl.textContent = '处理失败: ' + err.message;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function readFileAsArrayBuffer(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target.result);
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+    </script>
+</body>
+</html>
