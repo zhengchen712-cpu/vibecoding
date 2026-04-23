@@ -9,5 +9,20 @@ Thumbs.db
 # OpenClaw 本地配置
 .openclaw/
 
-# 依赖（如果有的话）
+# 依赖
 node_modules/
+__pycache__/
+
+# Git 子模块
+openclaw/
+
+# 大文件 / 生成产物
+*.mp3
+*.png
+fonts/
+output/
+xiaohongshu-output/
+xiaohongshu-cover-generator/
+
+# 密钥敏感文件
+SAFETY.md
