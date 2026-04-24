@@ -19,6 +19,7 @@ client = OpenAI(
     base_url="https://ark.cn-beijing.volces.com/api/v3"
 )
 MODEL_ID = "ep-20260424135721-kgsfr"
+IMAGE_MODEL_ID = "ep-m-20260416174851-jt2t7"
 TTS_VOICE = "zh-CN-XiaoyiNeural"
 
 # 系统提示词：生成认知类知识科普视频文案（5层结构）
@@ -84,24 +85,41 @@ def generate_script(topic):
     # 清洗每段文案，移除Markdown格式
     return [clean_text_for_tts(line) for line in lines[:5]]  # 确保只返回5段
 
-def generate_images(script):
-    """AI生成水墨风格配图（火山方舟文生图）"""
+def generate_images(script, save_dir):
+    """AI生成水墨风格配图（火山方舟文生图）
+    返回图片路径列表
+    """
+    import requests
     images = []
-    # 水墨哲学风提示词
-    base_prompt = "极简水墨风格，中国风，哲学意境，留白充足，禅意，竖屏1080x1920，淡雅，高级感"
     
     for i, text in enumerate(script):
-        # TODO：接入火山方舟文生图API
-        # 需要确认文生图模型端点（ep-xxxxxx）
-        # 暂时用占位图，后续替换
-        images.append(f"https://picsum.photos/1080/1920?random={i}")
+        try:
+            # 生成水墨风格图片
+            prompt = f"极简水墨风格，中国风，哲学意境，留白充足，禅意，淡雅，高级感，抽象，画面干净，与内容相关：{text}"
+            resp = client.images.generate(
+                model=IMAGE_MODEL_ID,
+                prompt=prompt,
+                n=1,
+                size='1920x1920'
+            )
+            image_url = resp.data[0].url
+            
+            # 下载图片到本地
+            img_path = os.path.join(save_dir, f"image_{i}.jpg")
+            r = requests.get(image_url, timeout=30)
+            with open(img_path, 'wb') as f:
+                f.write(r.content)
+            
+            images.append(img_path)
+        except Exception as e:
+            print(f"生成第{i}张图片失败: {e}")
+            # 失败用占位图
+            img_path = os.path.join(save_dir, f"image_{i}.jpg")
+            with open(img_path, 'w') as f:
+                f.write(f"Placeholder for segment {i}")
+            images.append(img_path)
+    
     return images
-
-def generate_single_image(prompt, index, save_path):
-    """调用火山方舟文生图API生成单张图片（待接入）"""
-    # 待火山方舟文生图端点确认后实现
-    # 参考：https://www.volcengine.com/docs/82380/1296895
-    pass
 
 async def get_audio_duration(text, voice=TTS_VOICE):
     """估算音频时长（按每秒3.5个字估算）"""
@@ -236,7 +254,8 @@ def generate():
                 audio_files.append(audio_path)
             
             # 4. 生成配图（占位图，后续接AI画图）
-            image_files = generate_images(script)
+            addLog('🎨 正在AI生成水墨风格配图...')
+            image_files = generate_images(script, tmpdir)
             
             # 5. 生成draft.json工程文件
             draft = generate_draft_json(script, audio_files, image_files, durations)
@@ -284,12 +303,10 @@ def generate():
                 for i, audio in enumerate(audio_files):
                     zf.write(audio, f"audio/audio_{i}.mp3")
                 
-                # 配图占位文件（V1.2替换为AI生成图）
-                for i in range(5):
-                    img_placeholder = os.path.join(tmpdir, f"image_{i}.jpg")
-                    with open(img_placeholder, 'w') as f:
-                        f.write(f"Placeholder for segment {i}")
-                    zf.write(img_placeholder, f"images/image_{i}.jpg")
+                # AI生成的水墨风格配图
+                for i, img_path in enumerate(image_files):
+                    if os.path.exists(img_path):
+                        zf.write(img_path, f"images/image_{i}.jpg")
             
             return send_file(zip_path, as_attachment=True, download_name=f"{topic}_视频工程.zip")
             
