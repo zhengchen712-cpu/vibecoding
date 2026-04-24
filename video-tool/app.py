@@ -18,6 +18,7 @@ client = OpenAI(
     api_key=os.getenv('ARK_API_KEY', '2dab1b72-989e-494c-8f58-06b86464e9cd'),
     base_url="https://ark.cn-beijing.volces.com/api/v3"
 )
+MODEL_ID = "ep-m-20260329094736-5nv8x"
 
 # 系统提示词：生成认知类知识科普视频文案（5层结构）
 SCRIPT_PROMPT = """
@@ -53,7 +54,7 @@ async def generate_tts(text, filename):
 def generate_script(topic):
     """生成5段式文案"""
     response = client.chat.completions.create(
-        model="doubao-seedream-4-5-251128",
+        model=MODEL_ID,
         messages=[
             {"role": "system", "content": SCRIPT_PROMPT},
             {"role": "user", "content": f"话题：{topic}"}
