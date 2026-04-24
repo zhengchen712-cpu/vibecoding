@@ -169,6 +169,8 @@
     </div>
 
     <script>
+        let sessionId = null;
+
         function addLog(text, type = 'process') {
             const log = document.getElementById('log');
             const item = document.createElement('div');
@@ -191,29 +193,69 @@
             btn.disabled = true;
             status.classList.add('active');
             document.getElementById('log').innerHTML = '';
+            sessionId = null;
 
             try {
                 const voice = document.getElementById('voiceSelect').value;
-                addLog('📝 正在生成文案脚本...');
-                addLog(`🎤 使用音色：${document.getElementById('voiceSelect').options[document.getElementById('voiceSelect').selectedIndex].text}`);
+                const voiceName = document.getElementById('voiceSelect').options[document.getElementById('voiceSelect').selectedIndex].text;
+                addLog(`🎤 使用音色：${voiceName}`);
                 
-                const response = await fetch('/generate', {
+                // ==================== 步骤1：生成文案 ====================
+                addLog('\n📝 步骤 1/4：正在生成5层文案脚本...');
+                const scriptResp = await fetch('/api/script', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ topic, voice })
                 });
+                if (!scriptResp.ok) throw new Error('文案生成失败');
+                
+                const scriptData = await scriptResp.json();
+                sessionId = scriptData.session_id;
+                addLog('✅ 文案生成完成', 'success');
+                scriptData.script.forEach((text, i) => {
+                    addLog(`   第${i+1}段：${text.substring(0, 30)}...`);
+                });
 
-                if (!response.ok) {
-                    throw new Error('生成失败');
+                // ==================== 步骤2：生成配音 ====================
+                addLog('\n🎤 步骤 2/4：正在生成AI配音...');
+                for (let i = 0; i < 5; i++) {
+                    addLog(`   生成第${i+1}/5段配音...`);
+                    const audioResp = await fetch('/api/audio', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ session_id: sessionId, index: i })
+                    });
+                    if (!audioResp.ok) throw new Error(`第${i+1}段配音生成失败`);
+                    addLog(`   ✅ 第${i+1}段配音完成`, 'success');
                 }
 
-                addLog('✅ 文案生成完成', 'success');
-                addLog('🎤 正在生成AI配音...');
-                addLog('🖼️ 正在生成配图...');
-                addLog('📦 正在打包工程文件...');
-                
+                // ==================== 步骤3：生成配图 ====================
+                addLog('\n🎨 步骤 3/4：正在生成水墨风格配图...');
+                for (let i = 0; i < 5; i++) {
+                    addLog(`   生成第${i+1}/5张配图...`);
+                    const imgResp = await fetch('/api/image', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ session_id: sessionId, index: i })
+                    });
+                    if (!imgResp.ok) {
+                        addLog(`   ⚠️ 第${i+1}张图生成失败，复用前一张`, 'warn');
+                    } else {
+                        addLog(`   ✅ 第${i+1}张配图完成`, 'success');
+                    }
+                }
+
+                // ==================== 步骤4：打包下载 ====================
+                addLog('\n📦 步骤 4/4：正在打包工程文件...');
+                const packResp = await fetch('/api/pack', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: sessionId })
+                });
+                if (!packResp.ok) throw new Error('打包失败');
+
                 // 下载文件
-                const blob = await response.blob();
+                const blob = await packResp.blob();
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
@@ -223,10 +265,11 @@
                 document.body.removeChild(a);
                 window.URL.revokeObjectURL(url);
 
-                addLog('🎉 全部完成！ZIP文件已下载', 'success');
+                addLog('\n🎉 全部完成！视频素材包已下载', 'success');
 
             } catch (err) {
-                addLog('❌ 出错：' + err.message, 'error');
+                addLog('\n❌ 出错：' + err.message, 'error');
+                console.error(err);
             } finally {
                 btn.disabled = false;
             }
