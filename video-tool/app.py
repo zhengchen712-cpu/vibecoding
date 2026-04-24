@@ -18,7 +18,7 @@ client = OpenAI(
     api_key=os.getenv('ARK_API_KEY', '2dab1b72-989e-494c-8f58-06b86464e9cd'),
     base_url="https://ark.cn-beijing.volces.com/api/v3"
 )
-MODEL_ID = "ep-m-20260329094736-5nv8x"
+MODEL_ID = "ep-20260424135721-kgsfr"
 
 # 系统提示词：生成认知类知识科普视频文案（5层结构）
 SCRIPT_PROMPT = """
