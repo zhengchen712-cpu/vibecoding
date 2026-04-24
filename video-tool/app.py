@@ -253,8 +253,7 @@ def generate():
                 asyncio.run(generate_tts(text, audio_path, selected_voice))
                 audio_files.append(audio_path)
             
-            # 4. 生成配图（占位图，后续接AI画图）
-            addLog('🎨 正在AI生成水墨风格配图...')
+            # 4. AI生成水墨风格配图
             image_files = generate_images(script, tmpdir)
             
             # 5. 生成draft.json工程文件
