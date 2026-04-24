@@ -23,6 +23,9 @@ MODEL_ID = 'ep-20260424135721-kgsfr'
 IMAGE_MODEL_ID = 'ep-m-20260416174851-jt2t7'
 TTS_VOICE = 'zh-CN-XiaoyiNeural'
 
+# 功能开关
+ENABLE_AI_IMAGES = True  # 设为False关闭AI配图，用纯色占位图
+
 # 会话存储（简单内存存储，重启会清空）
 sessions = {}
 
@@ -69,11 +72,50 @@ async def generate_tts(text, filename, voice=TTS_VOICE):
     communicate = edge_tts.Communicate(text, voice)
     await communicate.save(filename)
 
+def generate_solid_background(save_path, index):
+    """生成纯色渐变背景图（不依赖API），用于兜底"""
+    try:
+        from PIL import Image
+        # 5种配色方案
+        colors = [
+            [(25, 25, 35), (45, 55, 72)],    # 深蓝
+            [(30, 40, 50), (60, 70, 90)],    # 青蓝
+            [(40, 35, 50), (70, 65, 90)],    # 紫
+            [(35, 45, 40), (65, 75, 70)],    # 墨绿
+            [(45, 35, 35), (75, 55, 55)],    # 棕红
+        ]
+        c1, c2 = colors[index % 5]
+        
+        w, h = 1080, 1920
+        img = Image.new('RGB', (w, h))
+        pixels = img.load()
+        
+        # 简单垂直渐变
+        for y in range(h):
+            r = int(c1[0] + (c2[0] - c1[0]) * y / h)
+            g = int(c1[1] + (c2[1] - c1[1]) * y / h)
+            b = int(c1[2] + (c2[2] - c1[2]) * y / h)
+            for x in range(w):
+                pixels[x, y] = (r, g, b)
+        
+        img.save(save_path, 'JPEG', quality=95)
+        return True
+    except Exception as e:
+        print(f"生成纯色背景失败: {e}")
+        # 最简单的兜底
+        with open(save_path, 'wb') as f:
+            f.write(b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xdb\x00C\x00\x03\x02\x02\x03\x02\x02\x03\x03\x03\x03\x04\x03\x03\x04\x05\x08\x05\x05\x04\x04\x05\n\x07\x07\x06\x08\x0c\n\x0c\x0c\x0b\n\x0b\x0b\r\x0e\x12\x10\r\x0e\x11\x0e\x0b\x0b\x10\x16\x10\x11\x13\x14\x15\x15\x15\x0c\x0f\x17\x18\x16\x14\x18\x12\x14\x15\x14\xff\xc0\x00\x0b\x08\x07\x80\x04\x80\x01\x01\x11\x00\xff\xc4\x00\x14\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\n\xff\xc4\x00\x14\x10\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xda\x00\x08\x01\x01\x00\x00?\x007\x0f\xff\xd9')
+        return True
+
 def generate_single_image(text, save_path, index):
-    """生成单张水墨风格配图"""
+    """生成单张水墨风格配图，失败自动降级到纯色背景"""
+    if not ENABLE_AI_IMAGES:
+        return generate_solid_background(save_path, index)
+    
     import requests
     prompt = f"极简水墨风格，中国风，哲学意境，留白充足，禅意，淡雅，高级感，抽象，画面干净，与内容相关：{text[:50]}"
     try:
+        print(f"🎨 正在生成第{index}张图，提示词：{prompt[:30]}...")
         resp = client.images.generate(
             model=IMAGE_MODEL_ID,
             prompt=prompt,
@@ -81,13 +123,18 @@ def generate_single_image(text, save_path, index):
             size='1920x1920'
         )
         image_url = resp.data[0].url
+        print(f"   图片URL获取成功: {image_url[:50]}...")
+        
         r = requests.get(image_url, timeout=60)
+        print(f"   图片下载完成，大小: {len(r.content)/1024:.1f}KB")
+        
         with open(save_path, 'wb') as f:
             f.write(r.content)
         return True
     except Exception as e:
-        print(f"生成第{index}张图片失败: {e}")
-        return False
+        print(f"❌ AI生图失败（第{index}张）: {str(e)}")
+        print(f"   降级：使用纯色渐变背景")
+        return generate_solid_background(save_path, index)
 
 def ms_to_timecode(ms):
     """毫秒转SRT时间码格式：00:00:00,000"""
