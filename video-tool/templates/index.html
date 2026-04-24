@@ -140,6 +140,17 @@
                 <textarea id="topic" placeholder="例如：周濂《西方哲学智慧》第一章：什么是哲学"></textarea>
             </div>
             
+            <div class="input-group">
+                <label>选择配音音色</label>
+                <select id="voiceSelect" style="width:100%;padding:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;font-size:14px;outline:none">
+                    <option value="zh-CN-XiaoyiNeural">温柔知性女声（推荐）</option>
+                    <option value="zh-CN-XiaoxiaoNeural">活泼甜美女声</option>
+                    <option value="zh-CN-YunxiNeural">稳重知性男声</option>
+                    <option value="zh-CN-YunjianNeural">新闻播报男声</option>
+                    <option value="zh-CN-YunyangNeural">温暖播音男声</option>
+                </select>
+            </div>
+            
             <button class="btn" id="generateBtn" onclick="generate()">🚀 开始生成</button>
             
             <div class="status" id="status">
@@ -182,12 +193,14 @@
             document.getElementById('log').innerHTML = '';
 
             try {
+                const voice = document.getElementById('voiceSelect').value;
                 addLog('📝 正在生成文案脚本...');
+                addLog(`🎤 使用音色：${document.getElementById('voiceSelect').options[document.getElementById('voiceSelect').selectedIndex].text}`);
                 
                 const response = await fetch('/generate', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ topic })
+                    body: JSON.stringify({ topic, voice })
                 });
 
                 if (!response.ok) {

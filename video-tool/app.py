@@ -47,9 +47,9 @@ IMAGE_PROMPT = """
 - 尺寸：1080x1920（竖屏）
 """
 
-async def generate_tts(text, filename):
-    """生成TTS语音"""
-    communicate = edge_tts.Communicate(text, TTS_VOICE)
+async def generate_tts(text, filename, voice=TTS_VOICE):
+    """生成TTS语音，支持自定义音色"""
+    communicate = edge_tts.Communicate(text, voice)
     await communicate.save(filename)
 
 def clean_text_for_tts(text):
@@ -85,17 +85,50 @@ def generate_script(topic):
     return [clean_text_for_tts(line) for line in lines[:5]]  # 确保只返回5段
 
 def generate_images(script):
-    """生成配图"""
+    """AI生成水墨风格配图（火山方舟文生图）"""
     images = []
-    for i, _ in enumerate(script):
-        # 先用占位图，后面接文生图API
+    # 水墨哲学风提示词
+    base_prompt = "极简水墨风格，中国风，哲学意境，留白充足，禅意，竖屏1080x1920，淡雅，高级感"
+    
+    for i, text in enumerate(script):
+        # TODO：接入火山方舟文生图API
+        # 需要确认文生图模型端点（ep-xxxxxx）
+        # 暂时用占位图，后续替换
         images.append(f"https://picsum.photos/1080/1920?random={i}")
     return images
+
+def generate_single_image(prompt, index, save_path):
+    """调用火山方舟文生图API生成单张图片（待接入）"""
+    # 待火山方舟文生图端点确认后实现
+    # 参考：https://www.volcengine.com/docs/82380/1296895
+    pass
 
 async def get_audio_duration(text, voice=TTS_VOICE):
     """估算音频时长（按每秒3.5个字估算）"""
     # 中文语速：约3.5字/秒
     return int(len(text) / 3.5 * 1000)
+
+def ms_to_timecode(ms):
+    """毫秒转SRT时间码格式：00:00:00,000"""
+    seconds = ms // 1000
+    minutes = seconds // 60
+    hours = minutes // 60
+    return f"{hours:02d}:{minutes%60:02d}:{seconds%60:02d},{ms%1000:03d}"
+
+def generate_srt(script, durations):
+    """生成SRT字幕文件，精确时间对齐"""
+    srt_lines = []
+    start_time = 0
+    
+    for i, text in enumerate(script):
+        end_time = start_time + durations[i]
+        srt_lines.append(f"{i+1}")
+        srt_lines.append(f"{ms_to_timecode(start_time)} --> {ms_to_timecode(end_time)}")
+        srt_lines.append(text)
+        srt_lines.append("")  # 空行分隔
+        start_time = end_time
+    
+    return "\n".join(srt_lines)
 
 def generate_draft_json(script, audio_files, image_files, durations):
     """生成剪映.draft工程文件（精确时间轴）"""
@@ -107,9 +140,11 @@ def generate_draft_json(script, audio_files, image_files, durations):
         start_times[i] = start_times[i-1] + durations[i-1]
     
     draft = {
-        "version": "1.0",
+        "version": "1.1",
         "title": f"{script[0][:15]}...",
         "total_duration": total_time,
+        "fps": 30,
+        "resolution": {"width": 1080, "height": 1920},
         "structure": [
             {"name": "引入层", "duration": durations[0]},
             {"name": "概念层", "duration": durations[1]},
@@ -176,6 +211,7 @@ def index():
 def generate():
     data = request.json
     topic = data.get('topic', '')
+    selected_voice = data.get('voice', TTS_VOICE)
     
     if not topic:
         return {"error": "请输入话题"}, 400
@@ -196,7 +232,7 @@ def generate():
             audio_files = []
             for i, text in enumerate(script):
                 audio_path = os.path.join(tmpdir, f"audio_{i}.mp3")
-                asyncio.run(generate_tts(text, audio_path))
+                asyncio.run(generate_tts(text, audio_path, selected_voice))
                 audio_files.append(audio_path)
             
             # 4. 生成配图（占位图，后续接AI画图）
@@ -230,13 +266,30 @@ def generate():
             with open(script_path, 'w', encoding='utf-8') as f:
                 f.write('\n'.join(script_info))
             
-            # 7. 打包ZIP
+            # 7. 生成SRT字幕文件
+            srt_content = generate_srt(script, durations)
+            srt_path = os.path.join(tmpdir, "subtitle.srt")
+            with open(srt_path, 'w', encoding='utf-8') as f:
+                f.write(srt_content)
+            
+            # 8. 打包ZIP（剪映工程目录结构）
             zip_path = os.path.join(tmpdir, "video_project.zip")
             with zipfile.ZipFile(zip_path, 'w') as zf:
+                # 核心工程文件
                 zf.write(draft_path, "draft.json")
                 zf.write(script_path, "README.txt")
+                zf.write(srt_path, "subtitle.srt")
+                
+                # 音频文件
                 for i, audio in enumerate(audio_files):
                     zf.write(audio, f"audio/audio_{i}.mp3")
+                
+                # 配图占位文件（V1.2替换为AI生成图）
+                for i in range(5):
+                    img_placeholder = os.path.join(tmpdir, f"image_{i}.jpg")
+                    with open(img_placeholder, 'w') as f:
+                        f.write(f"Placeholder for segment {i}")
+                    zf.write(img_placeholder, f"images/image_{i}.jpg")
             
             return send_file(zip_path, as_attachment=True, download_name=f"{topic}_视频工程.zip")
             
