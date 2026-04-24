@@ -3,832 +3,600 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>原职位表处理为入库数据工具</title>
+<title>数据工具平台</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--ink:#0a0e1a;--ink-s:#3d4663;--ink-m:#7c84a0;--bg:#f0f2f8;--card:#fff;--line:#dde1ee;--blue:#2563eb;--blue-l:#dbeafe;--green:#059669;--green-l:#d1fae5;--green-d:#064e3b;--purple:#7c3aed;--purple-l:#ede9fe;--amber:#d97706;--amber-l:#fef3c7;--teal:#0891b2;--teal-l:#cffafe;--red:#dc2626;--red-l:#fee2e2;--R:12px}
-html,body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;font-size:14px;line-height:1.6}
-header{background:linear-gradient(135deg,#0a0e1a,#1a1f36);padding:0 40px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(0,0,0,.2)}
-.hd-l{display:flex;align-items:center;gap:12px}
-.hd-ico{width:34px;height:34px;background:linear-gradient(135deg,var(--blue),var(--purple));border-radius:8px;display:grid;place-items:center;font-size:16px}
-.hd-t{color:#fff;font-size:15px;font-weight:700}
-.hd-s{color:#5a6080;font-size:11px}
-.hd-pills{display:flex;gap:5px}
-.hd-pill{font-family:'JetBrains Mono',monospace;font-size:10px;padding:3px 9px;border-radius:4px;border:1px solid #2a2f4a;color:#5a6080}
-.hd-pill.on{border-color:var(--blue);color:var(--blue);background:rgba(37,99,235,.08)}
-main{max-width:1160px;margin:0 auto;padding:28px 24px 80px}
-.upload{background:var(--card);border:2px dashed var(--line);border-radius:var(--R);padding:48px 24px;text-align:center;cursor:pointer;transition:.25s}
-.upload:hover,.upload.drag{border-color:var(--blue);background:#fafbff}
-.uz-ico{font-size:40px;margin-bottom:10px;display:block;animation:bob 3s ease-in-out infinite}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-.uz-t{font-size:16px;font-weight:700;margin-bottom:4px}
-.uz-d{font-size:12px;color:var(--ink-m);margin-bottom:18px;max-width:520px;margin-left:auto;margin-right:auto}
-.uz-btn{background:var(--blue);color:#fff;padding:9px 26px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:.2s}
-.uz-btn:hover{background:#1d4ed8;transform:translateY(-1px);box-shadow:0 4px 14px rgba(37,99,235,.3)}
-.uz-fmt{margin-top:14px;font-size:11px;color:var(--ink-m);display:flex;align-items:center;justify-content:center;gap:5px}
-.ftag{background:var(--bg);border:1px solid var(--line);padding:2px 7px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:10px}
-.panel{background:var(--card);border-radius:var(--R);border:1px solid var(--line);overflow:hidden;display:none;box-shadow:0 1px 3px rgba(0,0,0,.04)}
-.ph{background:linear-gradient(135deg,#0a0e1a,#1a1f36);padding:14px 22px;display:flex;align-items:center;gap:10px}
-.ph-n{color:#fff;font-size:13px;font-weight:600}
-.ph-m{color:#5a6080;font-size:11px;font-family:'JetBrains Mono',monospace}
-.ph-rst{margin-left:auto;background:0;border:1px solid #2a2f4a;color:#6a7090;padding:4px 12px;border-radius:6px;font-family:inherit;font-size:12px;cursor:pointer}
-.pb{padding:22px}
-.plbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink-m);margin-bottom:12px}
-.pipe{display:flex;flex-direction:column;gap:5px;margin-bottom:20px}
-.pi{padding:9px 12px;display:flex;align-items:flex-start;gap:10px;background:var(--bg);border-radius:8px;border:1px solid var(--line);border-left:3px solid var(--ink-m);transition:.3s}
-.pd{width:22px;height:22px;border-radius:50%;background:var(--line);flex-shrink:0;display:grid;place-items:center;font-size:10px;font-weight:700;color:var(--ink-m);font-family:'JetBrains Mono',monospace;transition:.3s}
-.pt{flex:1}.pn{font-weight:600;font-size:13px}
-.px{font-size:11px;color:var(--ink-m);font-family:'JetBrains Mono',monospace;margin-top:2px;display:none}
-.pi.run{border-color:var(--blue);background:var(--blue-l);border-left-color:var(--blue)}
-.pi.run .pd{background:var(--blue);color:#fff;animation:sp .8s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
-.pi.ok{border-color:#a7f3d0;background:var(--green-l);border-left-color:var(--green)}
-.pi.ok .pd{background:var(--green);color:#fff}.pi.ok .px{display:block;color:var(--green)}
-.pi.hi{border-color:#c4b5fd;background:var(--purple-l);border-left-color:var(--purple)}
-.pi.hi .pd{background:var(--purple);color:#fff}.pi.hi .px{display:block;color:var(--purple)}
-.pi.wr{border-color:#fde68a;background:var(--amber-l);border-left-color:var(--amber)}
-.pi.wr .pd{background:var(--amber);color:#fff}.pi.wr .px{display:block;color:var(--amber)}
-.psep{display:flex;align-items:center;gap:10px;padding:5px 0;color:var(--ink-m);font-size:11px;font-weight:600}
-.psep::before,.psep::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
-.sg{display:none;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:18px}
-.sg.show{display:grid}
-.sc{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 8px;text-align:center}
-.sv{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:600;line-height:1}
-.sl{font-size:11px;color:var(--ink-m);margin-top:3px}
-.sc.dk{background:var(--ink);border-color:var(--ink)}.sc.dk .sv{color:#60a5fa}.sc.dk .sl{color:#5a6080}
-.sc.ac{background:var(--purple-l);border-color:#c4b5fd}.sc.ac .sv{color:var(--purple)}
-.sc.fn{background:var(--green-l);border-color:#a7f3d0}.sc.fn .sv{color:var(--green-d)}
-.rb{display:none;align-items:center;justify-content:space-between;padding:13px 16px;background:var(--green-l);border:1px solid #a7f3d0;border-radius:8px;margin-bottom:16px}
-.rb.show{display:flex}.ri{font-size:13px;color:var(--green-d);font-weight:500}.ri b{font-family:'JetBrains Mono',monospace;font-weight:700}
-.dbtn{display:inline-flex;align-items:center;gap:5px;padding:8px 18px;border-radius:7px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;border:none;background:var(--green-d);color:#fff;transition:.2s}
-.dbtn:hover{background:#065f46;transform:translateY(-1px)}
-.fm{display:none;margin-bottom:16px;background:var(--teal-l);border:1px solid #a5f3fc;border-radius:8px;padding:12px 14px}
-.fm.show{display:block}.fm-t{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--teal);margin-bottom:8px}
-.fm-b{display:flex;flex-wrap:wrap;gap:5px}
-.fb{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:14px;font-size:11px;font-weight:600}
-.fb.y{background:var(--green-l);border:1.5px solid var(--green);color:var(--green-d)}
-.fb.n{background:var(--bg);border:1.5px dashed var(--line);color:var(--ink-m)}
-.pv{display:none}.pv.show{display:block}
-.lg{font-size:11px;color:var(--ink-m);margin-bottom:8px;display:flex;gap:10px;flex-wrap:wrap}
-.ts{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:480px}
-table{width:100%;border-collapse:collapse;font-size:12px}
-thead th{background:var(--ink);color:#c0c8e0;padding:7px 11px;text-align:left;font-weight:600;font-size:10.5px;white-space:nowrap;position:sticky;top:0;z-index:4}
-thead th.thv{color:#86efac}
-tbody tr{border-bottom:1px solid var(--line)}tbody tr:last-child{border-bottom:none}
-tbody tr:hover td{background:#f0f4ff !important}
-tbody tr:nth-child(odd) td{background:var(--card)}tbody tr:nth-child(even) td{background:var(--bg)}
-td{padding:6px 11px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-td.tv{background:#f0fdf4 !important;font-weight:500}
-td.tm{color:var(--purple);background:var(--purple-l) !important;font-style:italic;white-space:normal;max-width:360px}
-.cfg-t{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--blue);cursor:pointer;font-weight:600;margin-bottom:12px;padding:4px 0;border:none;background:none;font-family:inherit}
-.cfg-b{display:none;margin-bottom:16px}.cfg-b.show{display:block}
-.cfg-b textarea{width:100%;height:240px;font-family:'JetBrains Mono',monospace;font-size:11px;border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical;background:#fafbfc;line-height:1.5}
-::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
-@keyframes fu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}.fu{animation:fu .3s ease both}
-@media(max-width:768px){header{padding:0 14px}main{padding:14px 10px 60px}.sg{grid-template-columns:repeat(2,1fr)}.rb{flex-direction:column;gap:8px}}
+:root{--bg0:#06090f;--bg1:#0d1117;--bg2:#151b28;--bg3:#1a2233;--bg4:#1f2b3f;--bd:#1e2a42;--bd2:#2a3a5c;--t1:#e8ecf4;--t2:#8896b3;--t3:#566380;--accent:#4c6ef5;--accent-g:rgba(76,110,245,.22);--green:#12b886;--green-bg:rgba(18,184,134,.1);--amber:#fab005;--amber-bg:rgba(250,176,5,.08);--red:#ff6b6b;--purple:#845ef7;--purple-bg:rgba(132,94,247,.1);--blue:#339af0;--blue-bg:rgba(51,154,240,.1);--teal:#20c997;--teal-bg:rgba(32,201,151,.1);--r:10px;--r-lg:14px;--font-d:'Plus Jakarta Sans','Noto Sans SC',sans-serif;--font-b:'Noto Sans SC','Plus Jakarta Sans',sans-serif;--font-m:'JetBrains Mono',monospace}
+*{margin:0;padding:0;box-sizing:border-box}html{font-size:14px;scroll-behavior:smooth}
+body{font-family:var(--font-b);background:var(--bg0);color:var(--t1);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 50% at 15% 8%,rgba(76,110,245,.06) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 85% 92%,rgba(132,94,247,.04) 0%,transparent 60%)}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
+
+/* === GLOBAL HEADER === */
+.g-header{position:sticky;top:0;z-index:100;background:rgba(6,9,15,.88);backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid var(--bd);padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.g-brand{display:flex;align-items:center;gap:12px;cursor:pointer}
+.g-logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#4c6ef5,#845ef7);display:flex;align-items:center;justify-content:center;box-shadow:0 0 20px rgba(76,110,245,.25)}
+.g-logo svg{color:#fff}
+.g-title{font-family:var(--font-d);font-size:16px;font-weight:800;letter-spacing:-.3px}
+.g-sub{font-size:10px;color:var(--t3);letter-spacing:.5px;margin-top:1px}
+.g-nav{display:flex;gap:3px}
+.g-nav-btn{padding:6px 16px;border-radius:7px;border:none;font-family:var(--font-b);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;background:transparent;color:var(--t3);display:inline-flex;align-items:center;gap:5px}
+.g-nav-btn:hover{background:var(--bg3);color:var(--t2)}
+.g-nav-btn.active{background:var(--accent);color:#fff;box-shadow:0 0 14px var(--accent-g)}
+.g-nav-btn svg{opacity:.6;width:14px;height:14px}.g-nav-btn.active svg{opacity:1}
+.g-right{display:flex;gap:6px}
+
+/* === PAGES === */
+.page{display:none;position:relative;z-index:1}.page.show{display:block}
+
+/* ============================================ */
+/* HOME PAGE                                     */
+/* ============================================ */
+.home{max-width:900px;margin:0 auto;padding:80px 24px}
+.home-title{text-align:center;margin-bottom:56px}
+.home-title h1{font-family:var(--font-d);font-size:36px;font-weight:800;letter-spacing:-.5px;background:linear-gradient(135deg,#e8ecf4 30%,#8896b3);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.home-title p{color:var(--t2);font-size:14px;margin-top:10px;font-weight:300}
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:700px){.home-grid{grid-template-columns:1fr}}
+.home-card{background:var(--bg1);border:1px solid var(--bd);border-radius:16px;padding:36px 32px;cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+.home-card::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .3s}
+.home-card:hover{border-color:var(--bd2);transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.home-card:hover::before{opacity:1}
+.home-card.card-sj::before{background:radial-gradient(ellipse at 30% 20%,rgba(76,110,245,.08),transparent 70%)}
+.home-card.card-tf::before{background:radial-gradient(ellipse at 30% 20%,rgba(18,184,134,.08),transparent 70%)}
+.home-card-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;position:relative}
+.card-sj .home-card-icon{background:rgba(76,110,245,.1)}.card-sj .home-card-icon svg{color:var(--accent)}
+.card-tf .home-card-icon{background:var(--green-bg)}.card-tf .home-card-icon svg{color:var(--green)}
+.home-card h2{font-family:var(--font-d);font-size:20px;font-weight:800;margin-bottom:8px;position:relative}
+.home-card p{color:var(--t2);font-size:13px;line-height:1.7;position:relative}
+.home-card .tag-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px;position:relative}
+.home-card .tag{font-size:10px;padding:3px 10px;border-radius:20px;font-weight:500}
+.card-sj .tag{background:var(--accent-g);color:var(--accent)}
+.card-tf .tag{background:var(--green-bg);color:var(--green)}
+.home-card .arrow{position:absolute;right:28px;bottom:28px;width:36px;height:36px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;transition:all .2s}
+.home-card:hover .arrow{background:var(--bg4);transform:translateX(3px)}
+.home-card .arrow svg{color:var(--t2);width:18px;height:18px}
+
+/* ============================================ */
+/* TOOL 1: 商机分析                              */
+/* ============================================ */
+#t1-page{max-width:1280px;margin:0 auto;padding:24px 28px}
+
+/* reuse existing styles scoped to #t1 */
+#t1-page .stat-row{display:flex;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+#t1-page .stat-card{flex:1 1 190px;min-width:170px;padding:20px 22px;background:var(--bg1);border:1px solid var(--bd);border-radius:var(--r);transition:all .2s;position:relative;overflow:hidden}
+#t1-page .stat-card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent);opacity:0;transition:opacity .2s}
+#t1-page .stat-card:hover{border-color:var(--bd2);transform:translateY(-2px)}
+#t1-page .stat-card:hover::after{opacity:1}
+#t1-page .stat-label{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:6px}
+#t1-page .stat-value{font-family:var(--font-d);font-size:28px;font-weight:800;letter-spacing:-1px}
+#t1-page .stat-sub{font-size:11px;color:var(--t3);margin-top:3px}
+#t1-page .stat-card.ac-r::after{background:var(--red)}
+#t1-page .stat-card.ac-r .stat-value{color:var(--red)}
+#t1-page .stat-card.ac-b::after{background:var(--accent)}
+#t1-page .stat-card.ac-b .stat-value{color:var(--accent)}
+#t1-page .cards-row{display:grid;gap:14px;margin-bottom:20px}
+#t1-page .c2{grid-template-columns:320px 1fr}
+#t1-page .c2eq{grid-template-columns:1fr 1fr}
+@media(max-width:900px){#t1-page .c2,#t1-page .c2eq{grid-template-columns:1fr}}
+#t1-page .card{background:var(--bg1);border:1px solid var(--bd);border-radius:var(--r);padding:20px;transition:border-color .2s}
+#t1-page .card:hover{border-color:var(--bd2)}
+#t1-page .card-title{font-family:var(--font-d);font-size:13px;font-weight:700;margin-bottom:12px}
+
+/* tables (shared) */
+.tbl-wrap{overflow-x:auto}
+.tbl-wrap table{width:100%;border-collapse:collapse;font-size:12px}
+.tbl-wrap thead th{padding:9px 12px;background:var(--bg3);color:var(--t2);font-weight:600;text-align:center;white-space:nowrap;border-bottom:1px solid var(--bd2);position:sticky;top:0;z-index:1}
+.tbl-wrap tbody td{padding:7px 12px;text-align:center;border-bottom:1px solid var(--bd);transition:background .1s}
+.tbl-wrap tbody tr:hover td{background:var(--bg3)}
+.tier-badge{display:inline-flex;align-items:center;justify-content:center;padding:2px 10px;border-radius:20px;font-weight:700;font-size:11px;letter-spacing:.5px}
+.tier-S{background:rgba(239,68,68,.1);color:#ef4444;border:1px solid rgba(239,68,68,.25)}
+.tier-A{background:rgba(249,115,22,.1);color:#f97316;border:1px solid rgba(249,115,22,.25)}
+.tier-B{background:rgba(234,179,8,.1);color:#eab308;border:1px solid rgba(234,179,8,.25)}
+.tier-C{background:rgba(59,130,246,.1);color:#3b82f6;border:1px solid rgba(59,130,246,.25)}
+.tier-D{background:rgba(107,114,128,.1);color:#6b7280;border:1px solid rgba(107,114,128,.25)}
+.tr-S td{background:rgba(239,68,68,.05)}.tr-A td{background:rgba(249,115,22,.05)}.tr-B td{background:rgba(234,179,8,.05)}.tr-C td{background:rgba(59,130,246,.05)}.tr-D td{background:rgba(107,114,128,.05)}
+.tr-total td{background:var(--bg3);font-weight:700}
+
+/* filters / pagination */
+.filters{display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap}
+.fbtn{padding:4px 12px;border-radius:20px;border:1px solid var(--bd);background:transparent;color:var(--t3);font-size:11px;font-weight:600;font-family:var(--font-b);cursor:pointer;transition:all .15s}
+.fbtn:hover{border-color:var(--t3);color:var(--t2)}.fbtn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.pager{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:12px}
+.pg-btn{padding:4px 12px;border-radius:6px;border:1px solid var(--bd);background:var(--bg3);color:var(--t2);font-size:11px;font-family:var(--font-b);cursor:pointer;transition:all .15s}
+.pg-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}.pg-btn:disabled{opacity:.3;cursor:default}
+.pg-info{font-size:11px;color:var(--t3)}
+
+/* T1 upload */
+#t1-page .t1-upload{max-width:640px;margin:60px auto 0}
+#t1-page .t1-uzone{border:2px dashed var(--bd);border-radius:16px;padding:56px 36px;text-align:center;background:var(--bg1);cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+#t1-page .t1-uzone::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,var(--accent-g),transparent 70%);opacity:0;transition:opacity .3s}
+#t1-page .t1-uzone:hover,#t1-page .t1-uzone.dragover{border-color:var(--accent);background:var(--bg2)}
+#t1-page .t1-uzone:hover::before,#t1-page .t1-uzone.dragover::before{opacity:1}
+#t1-page .t1-uzone .uico{margin-bottom:16px;position:relative;display:flex;justify-content:center}
+#t1-page .t1-uzone .uico svg{color:var(--accent)}
+#t1-page .t1-uzone h3{font-size:18px;font-weight:700;position:relative}
+#t1-page .t1-uzone p{color:var(--t2);font-size:13px;position:relative;margin-top:6px}
+#t1-page .t1-uzone small{color:var(--t3);font-size:11px;position:relative;margin-top:10px;display:block}
+#t1-page .t1-rules{margin-top:24px;padding:20px;border-radius:12px;background:var(--bg1);border:1px solid var(--bd)}
+#t1-page .t1-rules h4{font-size:13px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+#t1-page .t1-rules h4 svg{color:var(--accent)}
+#t1-page .t1-rules-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){#t1-page .t1-rules-grid{grid-template-columns:1fr}}
+#t1-page .t1-ri{padding:12px;border-radius:7px;background:var(--bg3)}
+#t1-page .t1-ri strong{color:var(--accent);font-size:12px}
+#t1-page .t1-ri p{color:var(--t3);font-size:11px;margin-top:3px;line-height:1.5}
+
+#t1-page .file-bar{display:flex;align-items:center;gap:8px;margin-bottom:18px;font-size:12px;color:var(--t3)}
+#t1-page .file-bar svg{flex-shrink:0;color:var(--t3)}
+#t1-page .file-bar .fn{color:var(--t2);font-weight:600}
+
+/* T1 action buttons */
+.t1-btn{padding:6px 16px;border-radius:7px;border:1px solid var(--bd);font-family:var(--font-b);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;background:var(--bg3);color:var(--t2);display:inline-flex;align-items:center;gap:5px}
+.t1-btn:hover{border-color:var(--t3);color:var(--t1)}
+.t1-btn-p{background:var(--green);border-color:var(--green);color:#fff}
+.t1-btn-p:hover{background:#0ca678;box-shadow:0 0 14px rgba(18,184,134,.3)}
+
+/* ============================================ */
+/* TOOL 2: 投放数据筛选 (scoped under #t2-page) */
+/* ============================================ */
+#t2-page{max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+#t2-page .upload{border:2px dashed var(--bd);border-radius:var(--r-lg);padding:48px 28px;text-align:center;cursor:pointer;transition:.3s;background:var(--bg1);position:relative;overflow:hidden}
+#t2-page .upload::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,var(--green-bg),transparent 70%);opacity:0;transition:opacity .3s}
+#t2-page .upload:hover,#t2-page .upload.over{border-color:var(--green);background:var(--bg2)}
+#t2-page .upload:hover::before,#t2-page .upload.over::before{opacity:1}
+#t2-page .upload .ico{width:52px;height:52px;margin:0 auto 14px;border-radius:13px;background:var(--green-bg);display:flex;align-items:center;justify-content:center;position:relative;z-index:1}
+#t2-page .upload .ico svg{width:26px;height:26px;stroke:var(--green)}
+#t2-page .upload h3{font-size:15px;font-weight:500;position:relative;z-index:1}
+#t2-page .upload span{color:var(--t2);font-size:12px;position:relative;z-index:1}
+#t2-page .upload input{display:none}
+#t2-page .fbar{display:none;align-items:center;gap:12px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);padding:12px 18px;margin-top:14px}
+#t2-page .fbar.show{display:flex}
+#t2-page .fbar .ic{width:38px;height:38px;border-radius:9px;background:var(--green-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#t2-page .fbar .ic svg{width:18px;height:18px;stroke:var(--green)}
+#t2-page .fbar .dt{flex:1;min-width:0}
+#t2-page .fbar .dt b{font-size:13px;font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#t2-page .fbar .dt small{font-size:11px;color:var(--t2)}
+#t2-page .fbar .rm{width:30px;height:30px;border-radius:7px;border:none;background:rgba(255,107,107,.08);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.2s}
+#t2-page .fbar .rm:hover{background:rgba(255,107,107,.18)}
+#t2-page .fbar .rm svg{width:14px;height:14px;stroke:var(--red)}
+#t2-page .debug-info{margin-top:10px;padding:10px 14px;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;font-size:11px;color:var(--t3);font-family:var(--font-m);display:none;line-height:1.6}
+#t2-page .debug-info.show{display:block}
+#t2-page .debug-info .ok{color:var(--green)}
+#t2-page .debug-info .warn{color:var(--amber)}
+#t2-page .debug-info .fail{color:var(--red)}
+#t2-page .rules-section{margin-top:28px;border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--bg1);overflow:hidden}
+#t2-page .rules-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;cursor:pointer;user-select:none;transition:.2s}
+#t2-page .rules-header:hover{background:var(--bg2)}
+#t2-page .rules-header .left{display:flex;align-items:center;gap:10px}
+#t2-page .rules-header .left h3{font-size:13px;font-weight:600}
+#t2-page .rules-header .badge{font-family:var(--font-m);font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px;background:var(--green-bg);color:var(--green)}
+#t2-page .rules-header .sel-info{font-size:11px;color:var(--t2)}
+#t2-page .rules-header .sel-info strong{color:var(--green)}
+#t2-page .rules-header .chevron{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:var(--bg3)}
+#t2-page .rules-header .chevron svg{width:15px;height:15px;stroke:var(--t2);transition:transform .3s ease}
+#t2-page .rules-section.open .rules-header .chevron svg{transform:rotate(180deg)}
+#t2-page .rules-body{max-height:0;overflow:hidden;transition:max-height .4s ease}
+#t2-page .rules-section.open .rules-body{max-height:2000px}
+#t2-page .rules-inner{padding:0 18px 18px}
+#t2-page .tb{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+#t2-page .tb button{font-family:inherit;font-size:10px;padding:4px 11px;border-radius:5px;border:1px solid var(--bd);background:var(--bg2);color:var(--t2);cursor:pointer;transition:.2s}
+#t2-page .tb button:hover{border-color:var(--green);color:var(--t1)}
+#t2-page .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:700px){#t2-page .rgrid{grid-template-columns:1fr}}
+#t2-page .rc{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);padding:11px 12px;display:flex;align-items:flex-start;gap:10px;cursor:pointer;transition:.2s;user-select:none}
+#t2-page .rc:hover{background:var(--bg3);border-color:var(--bd2)}
+#t2-page .rc.sel{border-color:var(--green);background:rgba(18,184,134,.03)}
+#t2-page .ck{width:16px;height:16px;border-radius:4px;flex-shrink:0;border:2px solid var(--bd);margin-top:1px;display:flex;align-items:center;justify-content:center;transition:.2s}
+#t2-page .rc.sel .ck{background:var(--green);border-color:var(--green)}
+#t2-page .ck svg{width:10px;height:10px;stroke:#fff;opacity:0;transition:.15s}
+#t2-page .rc.sel .ck svg{opacity:1}
+#t2-page .rb{flex:1;min-width:0}
+#t2-page .rn{font-family:var(--font-m);font-size:9px;color:var(--t3);margin-bottom:2px}
+#t2-page .rnm{font-size:11.5px;font-weight:500;line-height:1.4}
+#t2-page .rtags{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+#t2-page .rtag{font-size:9px;padding:2px 6px;border-radius:4px;font-weight:500;white-space:nowrap}
+.tc{color:var(--purple);background:var(--purple-bg)}.tp{color:var(--blue);background:var(--blue-bg)}.te{color:var(--amber);background:var(--amber-bg)}.tv{color:var(--teal);background:var(--teal-bg)}
+#t2-page .rres{font-family:var(--font-m);font-size:10px;color:var(--green);margin-top:4px;display:none}
+#t2-page .rres.show{display:block}
+#t2-page .action-row{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding:14px 20px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r-lg);flex-wrap:wrap;gap:10px}
+#t2-page .action-row .left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#t2-page .action-row .inf{font-size:12px;color:var(--t2)}
+#t2-page .action-row .inf strong{color:var(--t1)}
+#t2-page .pw{width:160px;height:4px;border-radius:2px;background:var(--bg3);overflow:hidden;display:none}
+#t2-page .pw.show{display:block}
+#t2-page .pb{height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,var(--green),var(--teal));transition:width .3s}
+#t2-page .btn-run{font-family:inherit;padding:9px 28px;border-radius:7px;border:none;background:var(--green);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:.2s}
+#t2-page .btn-run:hover{background:#0ca678;box-shadow:0 0 16px var(--green-bg)}
+#t2-page .btn-run:disabled{opacity:.4;cursor:not-allowed}
+#t2-page .btn-run:disabled:hover{box-shadow:none}
+#t2-page .stitle{display:flex;align-items:center;gap:8px;margin:32px 0 12px;font-size:13px;font-weight:600;color:var(--t2)}
+#t2-page .stitle::after{content:'';flex:1;height:1px;background:var(--bd)}
+#t2-page .results-panel{display:none}
+#t2-page .results-panel.show{display:block}
+#t2-page .rp-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;padding:12px 16px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r)}
+#t2-page .rp-summary{font-size:12px;color:var(--t2)}
+#t2-page .rp-summary strong{color:var(--green);font-family:var(--font-m)}
+#t2-page .rp-acts{display:flex;gap:6px;flex-wrap:wrap}
+#t2-page .rp-acts button{font-family:inherit;font-size:10px;padding:5px 12px;border-radius:5px;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:4px}
+.rbtn-o{border:1px solid var(--bd);background:var(--bg3);color:var(--t2)}.rbtn-o:hover{border-color:var(--bd2);color:var(--t1)}
+.rbtn-zip{border:1px solid var(--green);background:var(--green-bg);color:var(--green);font-weight:600}.rbtn-zip:hover{background:rgba(18,184,134,.18)}.rbtn-zip:disabled{opacity:.4;cursor:not-allowed}
+.rbtn-zip svg{width:13px;height:13px;stroke:currentColor}
+#t2-page .flist{display:flex;flex-direction:column;gap:5px}
+#t2-page .fitem{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);transition:.2s;cursor:pointer;user-select:none}
+#t2-page .fitem:hover{background:var(--bg3);border-color:var(--bd2)}
+#t2-page .fitem.ckd{border-color:rgba(18,184,134,.35);background:rgba(18,184,134,.03)}
+#t2-page .fitem .fck{width:16px;height:16px;border-radius:4px;flex-shrink:0;border:2px solid var(--bd);display:flex;align-items:center;justify-content:center;transition:.2s}
+#t2-page .fitem.ckd .fck{background:var(--green);border-color:var(--green)}
+#t2-page .fitem .fck svg{width:10px;height:10px;stroke:#fff;opacity:0;transition:.15s}
+#t2-page .fitem.ckd .fck svg{opacity:1}
+#t2-page .fitem .ficon{width:32px;height:32px;border-radius:7px;background:rgba(32,201,151,.08);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#t2-page .fitem .ficon svg{width:16px;height:16px;stroke:var(--green)}
+#t2-page .fitem .finfo{flex:1;min-width:0}
+#t2-page .fitem .fname{font-size:11.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#t2-page .fitem .fmeta{font-size:10px;color:var(--t2);margin-top:1px;font-family:var(--font-m)}
+#t2-page .fitem .fdl{width:30px;height:30px;border-radius:7px;border:1px solid var(--bd);background:var(--bg3);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.2s}
+#t2-page .fitem .fdl:hover{border-color:var(--accent);background:var(--bg4)}
+#t2-page .fitem .fdl svg{width:14px;height:14px;stroke:var(--accent)}
+
+/* Toast */
+.toast{position:fixed;top:16px;right:16px;z-index:200;padding:10px 16px;border-radius:7px;font-size:11px;font-weight:500;transform:translateX(130%);transition:.35s;pointer-events:none}
+.toast.show{transform:translateX(0)}.toast.ok{background:var(--green);color:#fff}.toast.err{background:var(--red);color:#fff}.toast.info{background:var(--accent);color:#fff}
+
+/* Loading overlay */
+.loading-overlay{position:fixed;inset:0;z-index:200;background:rgba(6,9,15,.9);backdrop-filter:blur(8px);display:none;flex-direction:column;align-items:center;justify-content:center}
+.loading-overlay.show{display:flex}
+.spinner{width:44px;height:44px;border:3px solid var(--bd);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{margin-top:16px;color:var(--t2);font-size:14px;font-weight:600}
+
+.hidden{display:none!important}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 </style>
 </head>
 <body>
-<header>
-<div class="hd-l"><div class="hd-ico">⚙</div><div><div class="hd-t">原职位表处理为入库数据工具</div><div class="hd-s">表格智能清洗 → 字段映射入库</div></div></div>
-<div class="hd-pills"><span class="hd-pill on">STEP1 清洗</span><span class="hd-pill on">STEP2 映射</span><span class="hd-pill">XLSX</span></div>
-</header>
-<main>
-<div id="UZ" class="upload fu" ondragover="ev(event,'o')" ondragleave="ev(event,'l')" ondrop="ev(event,'d')">
-<span class="uz-ico">📊</span>
-<div class="uz-t">上传招聘 Excel，一键完成清洗 + 字段映射</div>
-<div class="uz-d">自动嗅探表头（双行表头取合并少的行）· 合并单元格智能填充 · 多专业顿号归并 · KeyMap字段映射 · MD5去重 · 全量Schema输出</div>
-<button class="uz-btn" onclick="document.getElementById('FI').click()">选择文件</button>
-<input type="file" id="FI" accept=".xlsx,.xls,.csv" style="display:none" onchange="go(event)">
-<div class="uz-fmt">支持：<span class="ftag">.xlsx</span><span class="ftag">.xls</span><span class="ftag">.csv</span></div>
+
+<!-- GLOBAL HEADER -->
+<div class="g-header">
+  <div class="g-brand" onclick="goHome()">
+    <div class="g-logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+    <div><div class="g-title">数据工具平台</div><div class="g-sub">DATA TOOLKIT</div></div>
+  </div>
+  <div class="g-nav" id="gNav">
+    <button class="g-nav-btn active" data-p="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>首页</button>
+    <button class="g-nav-btn" data-p="t1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 4-6"/></svg>商机分析</button>
+    <button class="g-nav-btn" data-p="t2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>投放筛选</button>
+  </div>
+  <div class="g-right" id="gRight"></div>
 </div>
-<div id="PNL" class="panel fu">
-<div class="ph"><div style="font-size:20px">📗</div><div style="flex:1"><div class="ph-n" id="FN">—</div><div class="ph-m" id="FM">—</div></div><button class="ph-rst" onclick="reset()">重新上传</button></div>
-<div class="pb">
-<button class="cfg-t" id="CT" onclick="toggleCfg()">▶ 字段映射规则 (KeyMap)</button>
-<div class="cfg-b" id="CB"><textarea id="KMT"></textarea></div>
-<div class="plbl">处理管线</div>
-<div class="pipe">
-<div class="pi" id="s1"><div class="pd">1</div><div class="pt"><div class="pn">第一步：读取文件 & 嗅探表头（双行取合并少的行）</div><div class="px" id="s1d"></div></div></div>
-<div class="pi" id="s2"><div class="pd">2</div><div class="pt"><div class="pn">第二步：Sheet级清洗（删空行/清理列名/process_row）</div><div class="px" id="s2d"></div></div></div>
-<div class="psep">▼ STEP 2 · 字段映射 ▼</div>
-<div class="pi" id="s3"><div class="pd">3</div><div class="pt"><div class="pn">第三步：字段映射 + 未匹配字段收集</div><div class="px" id="s3d"></div></div></div>
-<div class="pi" id="s4"><div class="pd">4</div><div class="pt"><div class="pn">第四步：空行过滤 & MD5去重</div><div class="px" id="s4d"></div></div></div>
-<div class="pi" id="s5"><div class="pd">5</div><div class="pt"><div class="pn">第五步：生成预览 & 终版下载</div><div class="px" id="s5d"></div></div></div>
-</div>
-<div class="fm" id="FM2"><div class="fm-t">字段映射结果</div><div class="fm-b" id="FMB"></div></div>
-<div class="sg" id="SG">
-<div class="sc"><div class="sv" id="N1">0</div><div class="sl">原始总行</div></div>
-<div class="sc"><div class="sv" id="N2">0</div><div class="sl">过滤废行</div></div>
-<div class="sc dk"><div class="sv" id="N3">0</div><div class="sl">有效数据行</div></div>
-<div class="sc ac"><div class="sv" id="N4">0</div><div class="sl">清洗归并</div></div>
-<div class="sc fn"><div class="sv" id="N5">0</div><div class="sl">最终入库</div></div>
-<div class="sc" style="border-left:2px solid var(--line)"><div class="sv" id="N7" style="font-size:18px">-</div><div class="sl">入库招考总人数</div></div>
-</div>
-<div class="rb" id="RB"><div class="ri">处理完成：最终 <b id="RC">0</b> 条，全量 <b id="RF">0</b> 字段</div><div style="display:flex;gap:8px"><button class="dbtn" onclick="dl()">⬇ 下载入库终版 .xlsx</button><button class="dbtn" style="background:#92400e" onclick="dlSkipped()">⬇ 过滤废行明细</button></div></div>
-<div id="SKP" style="display:none;margin-bottom:16px">
-<button onclick="document.getElementById('SKPT').style.display=document.getElementById('SKPT').style.display==='none'?'block':'none';this.textContent=this.textContent.startsWith('▶')?'▼ 收起过滤废行明细':'▶ 展开过滤废行明细 ('+G.skippedDetails.length+'条)'" style="background:none;border:1px solid var(--line);border-radius:6px;padding:5px 14px;font-family:inherit;font-size:12px;color:var(--amber);font-weight:600;cursor:pointer;margin-bottom:8px" id="SKPB">▶ 展开过滤废行明细</button>
-<div id="SKPT" style="display:none"><div class="ts" style="max-height:360px" id="SKPTB"></div></div>
-</div>
-<div class="pv" id="PV"><div class="lg"><span style="width:10px;height:10px;border-radius:2px;display:inline-block;background:#d1fae5;border:1px solid #a7f3d0"></span>绿底=有值 <span style="width:10px;height:10px;border-radius:2px;display:inline-block;background:#ede9fe;border:1px solid #c4b5fd"></span>紫色=归并多值</div><div class="ts" id="TB"></div></div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingOverlay"><div class="spinner"></div><div class="loading-text">正在分析数据...</div></div>
+
+<!-- HOME PAGE -->
+<div class="page show" id="page-home">
+<div class="home">
+  <div class="home-title"><h1>数据工具平台</h1><p>选择下方工具开始使用，上传数据即出结果</p></div>
+  <div class="home-grid">
+    <div class="home-card card-sj" onclick="goPage('t1')">
+      <div class="home-card-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 4-6"/></svg></div>
+      <h2>商机分析</h2>
+      <p>上传用户行为数据，自动完成4维度评分、5层分层、跟进策略输出，生成可视化报表及Excel文件。</p>
+      <div class="tag-row"><span class="tag">智能评分</span><span class="tag">自动分层</span><span class="tag">图表可视化</span><span class="tag">导出Excel</span></div>
+      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+    </div>
+    <div class="home-card card-tf" onclick="goPage('t2')">
+      <div class="home-card-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></div>
+      <h2>投放数据筛选</h2>
+      <p>按12条预设规则批量筛选手机号，支持按考试类型、价格、省份、课程名称组合条件，一键打包导出CSV。</p>
+      <div class="tag-row"><span class="tag">12条规则</span><span class="tag">批量筛选</span><span class="tag">ZIP打包</span><span class="tag">推送就绪</span></div>
+      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+    </div>
+  </div>
 </div>
 </div>
-</main>
+
+<!-- T1: 商机分析 -->
+<div class="page" id="page-t1"><div id="t1-page"></div></div>
+
+<!-- T2: 投放数据筛选 -->
+<div class="page" id="page-t2"><div id="t2-page"></div></div>
+
+<div class="toast" id="toast"></div>
+
 <script>
-// ═══════ CONSTANTS ═══════
-const ALL_FIELDS=["area_code","province","city","county","competent_unit","competent_unit_code","unit_code","unit_attr","unit_cat","unit_level","unit_name","dep_code","dep_name","dep_level","ps_name","ps_cat","ps_code","ps_level","ps_attr","ps_nature","major_ps_cat","sub_ps_cat","ps_grade","police_pos_type","is_judge_prosecutor_assistant","ps_distribution","ps_brief","work_location","settlement_location","recruitment_number","service_years","is_minority_autonomous_area","is_public_service","is_administrative_law_enforcement","is_tough_remote_area","is_specific_selection","is_exam_ratio_limited","is_urgent_ps","is_merged_ps","school_requirements","education_stage","ps_subject","salary_benefits","job_type","sex_requirement","age_requirement","education_level_requirement","degree_requirement","education_nature_requirement","major","junior_college_major_requirements","undergraduate_major_requirements","graduate_major_requirements","allow_degree_major_application","ethnicity_requirement","political_status","household_registration","hukou","source_area","residence_permit_requirements","graduate_type","recruitment_scope","recruitment_object","minimum_years_of_basework","grassroots_project_experience","workyears","foreign_language_requirements","qualification_certificate_requirements","overseas_study_returnee_requirements","non_graduating_students_requirements","professional_title_requirements","is_grassroots_project_personnel","is_livelihood_project_personnel","is_village_party_secretary_or_chairman","accept_dual_degree","other_requirements","remarks","exam_category","exam_subjects","exam_area","professional_test","interview_ratio","written_exam_start_ratio","interview_start_ratio","score_distribution","need_professional_exam","organize_professional_test_in_interview","is_deferred_examination","special_medical_standard","psychological_assessment","physical_ability_test","written_exam_additional_subject_one","written_exam_additional_subject_two","written_exam_additional_subject_three","written_exam_police_professional_subject","status","unique_key_md5","not_match_field","position_link","registration_period","registration_start_time","registration_end_time"];
-const DEFAULT_KEYMAP={"area_code": ["地区代码"],"province": ["所属省份","省份"],"city": ["所属市（州）","市州","市地","城市","单位所属地市","所属地市","市（州）"],"county": ["所属区(县)","区县","单位所属区县","招聘单位所属县（市、区）","招聘单位所属区","招聘单位所属县","所属县","区","县（区、市）","县区","所在县区","县市区"],"competent_unit": ["主管单位","上报单位","省直部门名称","主管部门及网址","招录机关","招录部门","主管部门","招聘主管部门(联系电话)","招聘主管部门","地区部门","市州名称","行业主管部门","主管部门名称","录用主管单位","主管部门（举办单位）","主管（代管）部门","招聘单位主管部门","行政主管单位","主管部门（招聘人数）","主管部门（人数）","主管部门（单位）","主管单位名称","招聘组织单位","主管部门/县区","主管部门（区县）","主管（归口）部门","市州主管单位","市州主管单位（全称）","主管单位（部门）"],"competent_unit_code": ["主管单位代码","主管部门代码","主管部门(单位)代码"],"unit_code": ["单位代码","用人单位序号","行社编号","招聘单位代码"],"unit_attr": ["单位层级","部门属性","机构层级","招录机构层级","部门(招考单位)属性","招录机构层次","层级"],"unit_cat": ["单位类别","系统属性","系统级别","单位所属系统","系统类别","单位性质","机构性质","企业性质","招录机构性质","录用单位性质","招聘单位类别"],"unit_level": ["单位级别"],"unit_name": ["单位名称","招考单位","招聘单位","服务单位名称","用人单位","所属单位","单位","市州分公司","引进单位","选聘单位","学校类别","招聘单位及地址","用人单位（全称）","遴选单位","用人司局","招聘机构","机构","行社名称","行社","银行名称","招录单位","聘用服务单位","部门（招考单位）名称","用工单位","社区","单位(部门)","科研中心","工作单位","公司名称","二级机构","所属机构","所属公司","用人单位名称","单位或处室名称","招考部门名称","招录机关名称","招考部门","招录单位全称","县市区单位科室名称","招聘学校","机关（单位）名称","招录机关（单位）","招录机关(单位)","招聘单位名称","引才单位","招录单位名称","事业单位","遴选机关单位名称","招考单位名称","学校","招聘事业单位","事业（用人）单位","见习基地名称","招聘单位（全称）","学校名称","招聘公司","事业单位名称","事业单位名称（全称）","招聘学院","招聘单位及单位地址","机构名称","拟选聘单位名称","单位全称","招聘单位全称"],"dep_code": ["部门代码","招聘部门代码"],"dep_name": ["部门名称","招聘部门","科室","项目组","所属科室","部门或网点","所属部门","村卫生室","二级学院","招聘科室","用人处（科）室","内设机构","工作部门","用人部门","需求部门","招聘部门及简介","部门或处室","具体部门","招录处室（科室）","部门","招聘部门名称","学院"],"dep_level": ["部门层级"],"ps_name": ["职位名称","招考职位","岗位名称","工作岗位","招聘岗位","科室及岗位","岗位","选聘岗位","招录职位","招聘职位","公开招聘岗位","公益性岗位名称","职位序号及名称","部门及岗位","见习岗位","报名岗位","招录岗位","专业（岗位）","招聘部门及岗位","用人处（科）室及职位名称","考录职位","部门及职位","用人处室及职位名称","职位小组（或职位）名称","录用职位名称","招聘岗位名称","职位","体现职务、职责的岗位名称","岗位类型及名称","职位名称（学科）","招聘部门岗位","招考岗位","岗位名称简称","岗位简称","具体岗位名称","拟聘岗位","具体职位名称","实习岗位","招聘岗位及等级","岗位/职位名称","岗位名称（简介）"],"ps_cat": ["职位分类","职位类别","职位类型","岗位类别","岗位类型","服务类型","服务类别","岗位类别及等级","报考类别","岗位类别、等级","招考职位类别","遴选岗位类别","岗位类别及其等级"],"ps_code": ["职位代码","职位编码","岗位编码","岗位代码","岗位编号","招考职位编号","网格编码","代码","志愿代码","职位序号","序号","编号","招聘岗位序号","职务代码","招聘岗位代码"],"ps_attr": ["职位属性","职位属性（行政或参公）"],"ps_brief": ["职位简介","职位描述","工作职责","具体职责","岗位职责","岗位简介","工作内容","岗位描述","岗位及要求","从事工作","职位工作简介","职位简述","备注（职位简介）","岗位职责描述","岗位职责任务","岗位职责简介","招聘部门简介","招聘岗位简介","简介","岗位主要职责","招聘岗位描述","岗位职责概述"],"work_location": ["工作地点","工作地域","主要配置方向","选调地区","选调市（州）","地址","办公地点","单位地址","单位所属地区","岗位所在地","工作地址","单位地址或工作地点","岗位驻地"],"settlement_location": ["落户地点"],"recruitment_number": ["招考人数","招考数量","招录计划","招录名额","录用人数","人数","招聘人数","招募人数","计划数","需求","招聘计划","招聘数量","需求人数","引进人数","选聘数量","数量","遴选人数","录用名额","招录人数","录用计划","公开招聘计划数","招聘计划数","岗位数量","岗位数量（个）","拟招聘人数","需求数","个数","拟聘人数","见习人数","拟招用人数","名额","招考计划","招录指标","考录人数","招收人数","录用计划数","录用计划（人）","招考名额","招录数量","需求数量","引才人数","需求意向人数","岗位需求数","计划招聘人数","转任指标","聘用人数","选调人数","招聘职数","职数","招聘人数(人)","招聘数","遴选名额","招聘名额","招聘计划人数","选拔数量","增人计划数","公司招聘人数","补充人数","引进计划数","岗位个数","拟招人数","拟进人数","岗位招聘人数","分类招聘人数","岗位数","计划招录人数"],"school_requirements": ["学校要求","面向高校","招录高校范围"],"education_stage": ["学段"],"ps_subject": ["学科"],"salary_benefits": ["薪资待遇","工资待遇","薪酬福利","薪资及福利待遇","薪酬福利待遇","薪资","薪酬待遇","福利待遇","薪酬待遇（元/月）","薪资范围","薪酬"],"job_type": ["招聘形式","工作类型","招聘类型"],"sex_requirement": ["性别要求","性别"],"age_requirement": ["年龄要求","年龄上限","最高年龄要求","年龄","年龄条件","年龄/毕业届别","最高年龄","年龄（周岁）","年龄(周岁）"],"education_level_requirement": ["学历要求","学历","学历学位要求","学历学位条件","全日制学历要求","学历条件","招聘学历","学历/学位","学历学位","所需学历","学历或学位","文化程度要求","文化程度","学历、学位","学历（学位）","学位/学历","学历(学位）","学历限制","学历层次"],"degree_requirement": ["学位要求","学位","学位限制","学位条件","相应学位"],"education_nature_requirement": ["学历性质要求","学历类别要求","学历类别"],"major": ["专业","所需专业名称","专业要求","专业名称","专业/学科要求","岗位所需专业","专业条件","招聘专业","专业需求","专业名称及代码","定向岗位","专业范围","专业（学科）类别","专业（学科）","选调专业","专业及代码","所需专业","专业/学科方向","所学专业","学科、专业","岗位专业","职位专业","岗位专业要求","职位专业要求","专业（代码）","专业代码","学科专业","专业（含代码）","岗位所需专业及代码","专业要求（学科代码）","专业名称（专业代码）","招聘专业（专业名称+代码）","岗位专业条件","专业要求（代码）","所学专业条件","专业代码及名称","专业（专业代码）","专业类别及代码","所需学科专业及代码","招考专业","教育专业","专业条件要求","需求专业（方向）","所学专业要求","所需专业/学科要求","所学专业/学科要求","学历专业要求"],"junior_college_major_requirements": ["大专专业要求","大专（含高等职业教育）专业要求","专科专业名称及代码","专科专业及代码","大学专科专业要求","专科专业","大学专科专业","大专专业名称及代码","大专专业","专业要求(大专)","大专专业需求","专科专业名称","专科专业名称（专业类目）","专科所需专业条件","大专具体专业名称","专科具体专业名称","大专专业及代码","专业要求（大专）"],"undergraduate_major_requirements": ["本科专业要求","专业要求_本科","本科专业名称及代码","本科专业及代码","大学本科专业要求","本科专业","大学本科专业","专业要求(本科)","本科专业需求","本科专业名称","本科专业名称（专业类目）","本科所需专业条件","大学具体专业名称","本科具体专业名称","本科生专业要求","专业要求（本科）"],"graduate_major_requirements": ["研究生专业要求","专业要求_研究生","研究生专业名称及代码","研究生专业及代码","研究生专业","研究生专业（方向）要求","专业要求(研究生)","研究生及以上专业需求","研究生专业名称","研究生专业名称（专业类目）","研究生所需专业条件","研究生具体专业名称","专业要求（研究生）"],"ethnicity_requirement": ["民族要求","民族","族别"],"political_status": ["政治面貌","政治面貌要求","对政治面貌有何要求"],"household_registration": ["户籍","户籍要求","招聘户籍范围","籍贯","户籍限制情况","户籍限制"],"hukou": ["户口","常住地"],"source_area": ["生源地","高考所在地","生源地要求","生源类别","生源类型"],"residence_permit_requirements": ["居住证要求"],"graduate_type": ["毕业生类型","人员类型（应届毕业生/社会在职）"],"recruitment_scope": ["招考范围","招聘范围","选调名额具体分布","遴选范围","考录范围"],"recruitment_object": ["招录对象","招聘对象","招聘范围和对象","引进对象","考生类型","招考对象","选调对象","报考人员身份要求","身份要求","职位招考对象","报考人员身份","考录对象","现有身份要求","人员身份","专项招聘对象","遴选人员身份要求","招聘对象范围","对象类别"],"minimum_years_of_basework": ["基层工作最低年限","最低工作年限","基层工作最低年限要求","工作年限要求","基层工作经历时间","基层工作年限要求","基层工作年限","基层工作经历（年）","基层工作经历最低年限"],"grassroots_project_experience": ["服务基层项目工作经历","基层服务项目"],"workyears": ["工作经历","工作经验","基层工作经历","经历要求","具有基层工作经历","基层工作经历要求","工作经历要求","专业工作经历"],"foreign_language_requirements": ["外语要求","外语水平","外语能力要求","外语水平要求"],"qualification_certificate_requirements": ["资格证书要求","执业资格要求","毕业证以外其他证书要求","专业技术职务或职业资格要求","资格证书","职业资格证书等要求","资格证","专业技术资格证书","职业（执业）资格证、职称","其他执业资格","职称/职业资格","职称（职业）资格","证书"],"overseas_study_returnee_requirements": ["留学回国人员要求"],"non_graduating_students_requirements": ["非应届毕业生要求"],"professional_title_requirements": ["职称要求","职称（职业）证书","职称等级","职称或职业资格要求","职称或职业资格","职称","职称系列","专业职称","职称（职业资格）","职称名称"],"other_requirements": ["其他条件","其他资格条件","其他要求","其他条件要求","招募条件","岗位条件","招聘条件","报考条件","岗位应聘条件","其它条件","岗位优先条件","其他报考条件","应聘要求","具备条件","资格要求","应聘条件","招收条件","招聘需求","其他","任职要求","任职资格","其它要求","任职条件","职业资格或技能条件","学历及专业要求","资格条件和工作能力要求","资格条件","其他条件及备注","岗位其他条件","招聘要求","其他招录条件及说明","其它","其他招录条件","有关要求","知识/技能要求","其他报考资格条件","其他任职资格要求","招聘岗位条件","与岗位相关的其他要求","其它条件要求","其他招聘条件","定向招聘要求","其他条件要求及说明","其他条件及说明","其他条件及说明（须同时具备下列条件）","其它资格条件","岗位要求","所需其他资格条件","所需其它资格条件","所需资格条件（岗位具体要求）","报考资格条件","所需资格条件（岗位要求）","其他报考条件及须要说明的其他事项","岗位资格条件","岗位其他要求","其它条件和说明","选聘条件","其他（包括职称人才、技能人才等需求）","其他要求和有关说明"],"remarks": ["备注","提醒事项","其他信息","其他要求及说明","有关说明","职位工作性质及需要说明的其他事项","岗位需要说明的其他事项","补充说明"],"exam_area": ["考区","笔试考区"],"interview_ratio": ["面试人员比例","入围面试比例","计划招聘人数与面试人选的确定比例","入围比例","面试人数与计划录用人数的比例","面试比例","进入面试比例","面试入围比例"],"written_exam_start_ratio": ["笔试开考比例（开考比例）","开考比例","最低开考比例","笔试最低开考比例","开考比例（含）"],"interview_start_ratio": ["面试开考比例"],"score_distribution": ["笔试、面试成绩占比","笔试和面试成绩比例"],"position_link": ["职位链接","页面网址","岗位详情"],"registration_period": ["报名时间"],"registration_start_time": ["报名开始时间","开始日期","报名开始日期","开始时间"],"registration_end_time": ["报名结束时间","招聘截止","报名截止时间","报名截止","截止时间","结束日期","报名截止日期","截止日期"]};
-// 第五步：预览表头用映射字段的第一个值
-const FIRST_CN={"area_code": "地区代码","province": "所属省份","city": "所属市（州）","county": "所属区(县)","competent_unit": "主管单位","competent_unit_code": "主管单位代码","unit_code": "单位代码","unit_attr": "单位层级","unit_cat": "单位类别","unit_level": "单位级别","unit_name": "单位名称","dep_code": "部门代码","dep_name": "部门名称","dep_level": "部门层级","ps_name": "职位名称","ps_cat": "职位分类","ps_code": "职位代码","ps_level": "职位级别","ps_attr": "职位属性","ps_nature": "职位性质","major_ps_cat": "职位大类","sub_ps_cat": "职位小类","ps_grade": "职位等级","police_pos_type": "人民警察职位类型","is_judge_prosecutor_assistant": "是否法检助理","ps_distribution": "职位分布","ps_brief": "职位简介","work_location": "工作地点","settlement_location": "落户地点","recruitment_number": "招考人数","service_years": "服务年限","is_minority_autonomous_area": "是否民族自治地区","is_public_service": "是否公共服务","is_administrative_law_enforcement": "是否行政执法","is_tough_remote_area": "是否艰苦边远地区","is_specific_selection": "是否定向选调","is_exam_ratio_limited": "是否限开考比例","is_urgent_ps": "是否急需紧缺职位","is_merged_ps": "是否合并职位","school_requirements": "学校要求","education_stage": "学段","ps_subject": "学科","salary_benefits": "薪资待遇","job_type": "招聘形式","sex_requirement": "性别要求","age_requirement": "年龄要求","education_level_requirement": "学历要求","degree_requirement": "学位要求","education_nature_requirement": "学历性质要求","major": "专业","junior_college_major_requirements": "大专专业要求","undergraduate_major_requirements": "本科专业要求","graduate_major_requirements": "研究生专业要求","allow_degree_major_application": "是否允许学位专业报考","ethnicity_requirement": "民族要求","political_status": "政治面貌","household_registration": "户籍","hukou": "户口","source_area": "生源地","residence_permit_requirements": "居住证要求","graduate_type": "毕业生类型","recruitment_scope": "招考范围","recruitment_object": "招录对象","minimum_years_of_basework": "基层工作最低年限","grassroots_project_experience": "服务基层项目工作经历","workyears": "工作经历","foreign_language_requirements": "外语要求","qualification_certificate_requirements": "资格证书要求","overseas_study_returnee_requirements": "留学回国人员要求","non_graduating_students_requirements": "非应届毕业生要求","professional_title_requirements": "职称要求","is_grassroots_project_personnel": "是否基层项目人员","is_livelihood_project_personnel": "是否民生项目人员","is_village_party_secretary_or_chairman": "是否村党支部书记或村主任","accept_dual_degree": "是否接受双学位","other_requirements": "其他条件","remarks": "备注","exam_category": "考试类别","exam_subjects": "考试科目","exam_area": "考区","professional_test": "专业测试","interview_ratio": "面试人员比例","written_exam_start_ratio": "笔试开考比例","interview_start_ratio": "面试开考比例","score_distribution": "笔试面试成绩占比","need_professional_exam": "是否需要专业考试","organize_professional_test_in_interview": "是否面试中组织专业测试","is_deferred_examination": "是否延期考试","special_medical_standard": "特殊体检标准","psychological_assessment": "心理测评","physical_ability_test": "体能测试","written_exam_additional_subject_one": "笔试加试科目一","written_exam_additional_subject_two": "笔试加试科目二","written_exam_additional_subject_three": "笔试加试科目三","written_exam_police_professional_subject": "笔试公安专业科目","status": "状态","unique_key_md5": "唯一键MD5","not_match_field": "未匹配字段","position_link": "职位链接","registration_period": "报名时间","registration_start_time": "报名开始时间","registration_end_time": "报名结束时间"};
-const FIELD_LIMITS={area_code:10,province:20,city:50,county:50,competent_unit:500,competent_unit_code:10,unit_code:10,unit_attr:20,unit_cat:20,unit_level:20,unit_name:500,dep_code:20,dep_name:100,dep_level:20,ps_name:500,ps_cat:50,ps_code:20,ps_brief:1000,work_location:50,recruitment_number:10,education_level_requirement:1000,degree_requirement:50,major:1000,not_match_field:1000,other_requirements:1000,remarks:1000,registration_period:255,registration_start_time:50,registration_end_time:50};
-const HKW=/(序号|编号|代码|主管|单位|部门|机构|岗位|职位|招[聘录考]|专业|学历|学位|年龄|性别|人数|条件|备注|要求|户籍|政治|民族|面试|笔试|考[试区]|薪[资酬]|待遇|工作|地[点址]|说明|科[室目]|比例|类[别型]|名[称额]|层级|范围|对象|经[历验]|证书|职称|学[段科]|报名|成绩|联系|电话|性质|计划|中专|大专|本科|研究生|硕士|博士)/;
+/* =============== NAVIGATION =============== */
+let curPage='home';
+function goPage(p){
+  curPage=p;
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('show'));
+  document.getElementById('page-'+p).classList.add('show');
+  document.querySelectorAll('.g-nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.p===p));
+  updateGRight();
+  window.scrollTo(0,0);
+}
+function goHome(){goPage('home')}
+document.querySelectorAll('.g-nav-btn').forEach(b=>b.addEventListener('click',()=>goPage(b.dataset.p)));
 
-let G={fname:'',finalData:[]};
-
-// ═══════ UI ═══════
-function SS(n,cls,txt){const e=document.getElementById('s'+n);e.className='pi '+ cls;e.querySelector('.pd').textContent=(cls==='ok'||cls==='hi'||cls==='wr')?'✓':cls==='run'?'↻':n;if(txt)document.getElementById('s'+n+'d').textContent=txt;}
-function ev(e,t){e.preventDefault();const z=document.getElementById('UZ');if(t==='o')z.classList.add('drag');if(t==='l')z.classList.remove('drag');if(t==='d'){z.classList.remove('drag');proc(e.dataTransfer.files[0]);}}
-function go(e){proc(e.target.files[0]);}
-function toggleCfg(){const b=document.getElementById('CB'),t=document.getElementById('CT');const s=!b.classList.contains('show');b.classList.toggle('show',s);t.textContent=(s?'▼':'▶')+' 字段映射规则 (KeyMap)';}
-function reset(){G={fname:'',finalData:[]};document.getElementById('FI').value='';document.getElementById('UZ').style.display='';document.getElementById('PNL').style.display='none';['SG','RB','PV','FM2'].forEach(id=>document.getElementById(id).classList.remove('show'));document.getElementById('SKP').style.display='none';for(let n=1;n<=5;n++){document.getElementById('s'+n).className='pi';document.getElementById('s'+n).querySelector('.pd').textContent=n;document.getElementById('s'+n+'d').textContent='';}document.getElementById('N7').textContent='-';document.getElementById('N7').style.fontSize='18px';document.getElementById('N7').style.color='';}
-
-// ═══════ MD5 ═══════
-function md5(s){function md5c(x,k){var a=x[0],b=x[1],c=x[2],d=x[3];a=ff(a,b,c,d,k[0],7,-680876936);d=ff(d,a,b,c,k[1],12,-389564586);c=ff(c,d,a,b,k[2],17,606105819);b=ff(b,c,d,a,k[3],22,-1044525330);a=ff(a,b,c,d,k[4],7,-176418897);d=ff(d,a,b,c,k[5],12,1200080426);c=ff(c,d,a,b,k[6],17,-1473231341);b=ff(b,c,d,a,k[7],22,-45705983);a=ff(a,b,c,d,k[8],7,1770035416);d=ff(d,a,b,c,k[9],12,-1958414417);c=ff(c,d,a,b,k[10],17,-42063);b=ff(b,c,d,a,k[11],22,-1990404162);a=ff(a,b,c,d,k[12],7,1804603682);d=ff(d,a,b,c,k[13],12,-40341101);c=ff(c,d,a,b,k[14],17,-1502002290);b=ff(b,c,d,a,k[15],22,1236535329);a=gg(a,b,c,d,k[1],5,-165796510);d=gg(d,a,b,c,k[6],9,-1069501632);c=gg(c,d,a,b,k[11],14,643717713);b=gg(b,c,d,a,k[0],20,-373897302);a=gg(a,b,c,d,k[5],5,-701558691);d=gg(d,a,b,c,k[10],9,38016083);c=gg(c,d,a,b,k[15],14,-660478335);b=gg(b,c,d,a,k[4],20,-405537848);a=gg(a,b,c,d,k[9],5,568446438);d=gg(d,a,b,c,k[14],9,-1019803690);c=gg(c,d,a,b,k[3],14,-187363961);b=gg(b,c,d,a,k[8],20,1163531501);a=gg(a,b,c,d,k[13],5,-1444681467);d=gg(d,a,b,c,k[2],9,-51403784);c=gg(c,d,a,b,k[7],14,1735328473);b=gg(b,c,d,a,k[12],20,-1926607734);a=hh(a,b,c,d,k[5],4,-378558);d=hh(d,a,b,c,k[8],11,-2022574463);c=hh(c,d,a,b,k[11],16,1839030562);b=hh(b,c,d,a,k[14],23,-35309556);a=hh(a,b,c,d,k[1],4,-1530992060);d=hh(d,a,b,c,k[4],11,1272893353);c=hh(c,d,a,b,k[7],16,-155497632);b=hh(b,c,d,a,k[10],23,-1094730640);a=hh(a,b,c,d,k[13],4,681279174);d=hh(d,a,b,c,k[0],11,-358537222);c=hh(c,d,a,b,k[3],16,-722521979);b=hh(b,c,d,a,k[6],23,76029189);a=hh(a,b,c,d,k[9],4,-640364487);d=hh(d,a,b,c,k[12],11,-421815835);c=hh(c,d,a,b,k[15],16,530742520);b=hh(b,c,d,a,k[2],23,-995338651);a=ii(a,b,c,d,k[0],6,-198630844);d=ii(d,a,b,c,k[7],10,1126891415);c=ii(c,d,a,b,k[14],15,-1416354905);b=ii(b,c,d,a,k[5],21,-57434055);a=ii(a,b,c,d,k[12],6,1700485571);d=ii(d,a,b,c,k[3],10,-1894986606);c=ii(c,d,a,b,k[10],15,-1051523);b=ii(b,c,d,a,k[1],21,-2054922799);a=ii(a,b,c,d,k[8],6,1873313359);d=ii(d,a,b,c,k[15],10,-30611744);c=ii(c,d,a,b,k[6],15,-1560198380);b=ii(b,c,d,a,k[13],21,1309151649);a=ii(a,b,c,d,k[4],6,-145523070);d=ii(d,a,b,c,k[11],10,-1120210379);c=ii(c,d,a,b,k[2],15,718787259);b=ii(b,c,d,a,k[9],21,-343485551);x[0]=ad(a,x[0]);x[1]=ad(b,x[1]);x[2]=ad(c,x[2]);x[3]=ad(d,x[3]);}
-function cmn(q,a,b,x,s,t){a=ad(ad(a,q),ad(x,t));return ad((a<<s)|(a>>>(32-s)),b)}function ff(a,b,c,d,x,s,t){return cmn((b&c)|((~b)&d),a,b,x,s,t)}function gg(a,b,c,d,x,s,t){return cmn((b&d)|(c&(~d)),a,b,x,s,t)}function hh(a,b,c,d,x,s,t){return cmn(b^c^d,a,b,x,s,t)}function ii(a,b,c,d,x,s,t){return cmn(c^(b|(~d)),a,b,x,s,t)}
-function m51(s){var n=s.length,st=[1732584193,-271733879,-1732584194,271733878],i;for(i=64;i<=s.length;i+=64){md5c(st,blk(s.substring(i-64,i)))}s=s.substring(i-64);var t=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];for(i=0;i<s.length;i++)t[i>>2]|=s.charCodeAt(i)<<((i%4)<<3);t[i>>2]|=0x80<<((i%4)<<3);if(i>55){md5c(st,t);for(i=0;i<16;i++)t[i]=0}t[14]=n*8;md5c(st,t);return st}
-function blk(s){var b=[],i;for(i=0;i<64;i+=4)b[i>>2]=s.charCodeAt(i)+(s.charCodeAt(i+1)<<8)+(s.charCodeAt(i+2)<<16)+(s.charCodeAt(i+3)<<24);return b}
-function rh(n){var s='',j;for(j=0;j<4;j++)s+=('0123456789abcdef').charAt((n>>(j*8+4))&0x0F)+('0123456789abcdef').charAt((n>>(j*8))&0x0F);return s}
-function hex(x){for(var i=0;i<x.length;i++)x[i]=rh(x[i]);return x.join('')}
-function ad(a,b){return(a+b)&0xFFFFFFFF}
-return hex(m51(unescape(encodeURIComponent(s))));}
-
-// ═══════ STEP 1: 表格清洗 ═══════
-
-function isSerialCol(h){h=String(h).trim();return h==='序号'||h==='序'||h.toLowerCase()==='no';}
-
-function isHeaderRow(row) {
-  const ne = row.filter(v => v!=null && String(v).trim()!=='');
-  if (ne.length < 3) return false;
-  const hits = ne.filter(v => {const s=String(v).trim(); return s.length<=20 && isNaN(Number(s)) && HKW.test(s);});
-  return hits.length >= Math.ceil(ne.length * 0.4);
+function updateGRight(){
+  const el=document.getElementById('gRight');
+  if(curPage==='t1'&&T1.result){
+    el.innerHTML=`<button class="t1-btn t1-btn-p" onclick="T1.exportExcel()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>导出 Excel</button><button class="t1-btn" onclick="T1.reset()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>重新上传</button>`;
+  } else el.innerHTML='';
 }
 
-// 第一步核心：嗅探表头（性能优化版，mergeMap为2D数组）
-function detectHeader(rawData, mergeMap) {
-  const TC = rawData[0]?.length || 1;
-  const TR = rawData.length;
-  const skipSet = new Set();
-  const skippedDetails = [];
-  function skip(i, reason) { if (!skipSet.has(i)) { skipSet.add(i); skippedDetails.push({row:i, reason}); } }
-  function countNE(row){let n=0;for(let c=0;c<row.length;c++)if(row[c]!=null&&String(row[c]).trim()!=='')n++;return n;}
+function toast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type} show`;clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('show'),3500)}
 
-  let firstHI = -1;
-  for (let i = 0; i < TR; i++) {
-    const row = rawData[i];
-    const fv = row[0]!=null ? String(row[0]).trim() : '';
-    const nn = countNE(row);
-    if (nn === 0) { skip(i,'空行'); continue; }
-    if (/^附件\s*\d*/.test(fv) && nn <= 2) { skip(i,'附件标记行'); continue; }
-    if (nn === 1 && fv.length > 6) { skip(i,'标题行(单值长文本)'); continue; }
-    if (isHeaderRow(row)) { firstHI = i; break; }
-    skip(i,'表头前非结构行');
-  }
-  if (firstHI === -1) firstHI = 0;
+/* ================================================================ */
+/*  TOOL 1: 商机分析 (namespaced under T1)                          */
+/* ================================================================ */
+const T1=(function(){
+const HOT_EXAMS=new Set(['国考','省考','事业单位综合岗','教师资格证','教师招聘']);
+const HIGH_CH=new Set(['OPPO商城推广','小米应用商城投放4','苹果应用商城投放测试','huawei_promotion']);
+const TIERS=['S级-战略核心高潜','A级-重点高潜','B级-中度高潜','C级-潜力培育','D级-低潜用户'];
+const TC={S:{min:85,c:'#ef4444',pr:'最高',tm:'24小时内',rt:'≥45%'},A:{min:70,c:'#f97316',pr:'高',tm:'48小时内',rt:'30%-45%'},B:{min:55,c:'#eab308',pr:'中',tm:'72小时内',rt:'15%-30%'},C:{min:40,c:'#3b82f6',pr:'低',tm:'1周内',rt:'5%-15%'},D:{min:0,c:'#6b7280',pr:'按需',tm:'按需跟进',rt:'<5%'}};
+const TL=t=>t.charAt(0);const PS=20;
+let result=null,charts={},tab='dash',uPage=0,uFlt='全部',hPage=0,hFlt='全部';
 
-  const candidates = [firstHI];
-  const firstRow = rawData[firstHI];
-  for (let i = firstHI + 1; i <= Math.min(firstHI + 3, TR - 1); i++) {
-    const row = rawData[i];
-    const nn = countNE(row);
-    if (nn === 0) continue;
-    const resolved = new Array(TC);
-    for(let ci=0;ci<TC;ci++){
-      const v=row[ci];
-      resolved[ci]=(v!=null&&String(v).trim()!=='')?v:(mergeMap[i]?mergeMap[i][ci]:null);
-    }
-    if (isHeaderRow(resolved)) { candidates.push(i); continue; }
-    // 先检查是否有纯数字值→大概率是数据行→停止
-    const hasNum = row.some(v => v != null && /^\d+(\.\d+)?$/.test(String(v).trim()));
-    if (hasNum && nn > 3) break;
-    // 仅对少量非空值的行尝试fillCount（子表头补充）
-    if (nn <= Math.max(5, TC * 0.3)) {
-      let fillCount = 0;
-      for (let ci = 0; ci < TC; ci++) {
-        const v = row[ci]; const fv2 = firstRow[ci];
-        if ((fv2 == null || String(fv2).trim() === '') && v != null && String(v).trim() !== '') {
-          const s = String(v).trim();
-          if (s.length <= 20 && isNaN(Number(s)) && HKW.test(s)) fillCount++;
-        }
-      }
-      if (fillCount >= 3) { candidates.push(i); continue; }
-    } else { break; }
-  }
+const sBc=n=>n>=8?15:n>=5?12:n>=3?8:n>=2?4:0;
+const sEt=n=>n>=3?15:n===2?10:5;
+const sMp=p=>p>=5000?20:p>=2000?16:p>=1000?12:p>=500?8:p>=1?4:0;
+const sPr=n=>n>=5?15:n>=3?12:n>=2?8:n>=1?4:0;
+const gT=s=>TIERS.find(t=>s>=TC[TL(t)].min);
+const gPp=p=>p>=2000?'高价值（≥2000元）':p>=500?'中高价值（500-1999元）':p>=1?'中低价值（1-499元）':'价格未明确';
 
-  const compositeHeader = new Array(TC);
-  for (let ci = 0; ci < TC; ci++) {
-    let val = null;
-    for (let k = candidates.length - 1; k >= 0; k--) {
-      const v = rawData[candidates[k]][ci];
-      if (v != null && String(v).trim() !== '') { val = v; break; }
-    }
-    if (val == null || String(val).trim() === '') {
-      for (let k = candidates.length - 1; k >= 0; k--) {
-        const ri = candidates[k];
-        const mv = mergeMap[ri]?mergeMap[ri][ci]:null;
-        if (mv != null && String(mv).trim() !== '') { val = mv; break; }
-      }
-    }
-    compositeHeader[ci] = val;
-  }
+function detect(cols){const m={};for(const c of cols){const k=c.replace(/[\n\r]/g,'').replace(/事件属性|用户属性/g,'').trim();if(!m.ph&&['手机号','电话'].some(x=>k.includes(x)))m.ph=c;else if(!m.pr&&['课程价格','价格','售价'].some(x=>k.includes(x)))m.pr=c;else if(!m.et&&['考试类型','课程类别','课程所属'].some(x=>k.includes(x)))m.et=c;else if(!m.ch&&['渠道','推广','广告'].some(x=>k.includes(x)))m.ch=c;else if(!m.pv&&['省份','地区','区域'].some(x=>k.includes(x)))m.pv=c;else if(!m.cn&&k.includes('名称'))m.cn=c}return m}
 
-  candidates.forEach(ci => skip(ci, '表头行(已合成列名)'));
+function analyze(rows,cm){const g={};for(const r of rows){const p=String(r[cm.ph]||'').replace(/\s/g,'');if(!/^\d{11}$/.test(p))continue;(g[p]=g[p]||[]).push(r)}const u=[];for(const[ph,rs]of Object.entries(g)){const n=rs.length,ps=rs.map(r=>parseFloat(r[cm.pr])||0),mx=Math.max(...ps,0),prc=ps.filter(x=>x>0).length;const ap=prc>0?ps.filter(x=>x>0).reduce((a,b)=>a+b,0)/prc:0;const es=new Set(rs.map(r=>r[cm.et]).filter(Boolean)),ec=es.size,hh=[...es].some(e=>HOT_EXAMS.has(e));const fq=a=>{const f={};a.forEach(v=>{if(v)f[v]=(f[v]||0)+1});return Object.entries(f).sort((a,b)=>b[1]-a[1])[0]?.[0]||''};const me=fq(rs.map(r=>r[cm.et])),ch=fq(rs.map(r=>r[cm.ch])),pv=fq(rs.map(r=>r[cm.pv])),rc=cm.cn?rs.slice(-3).map(r=>r[cm.cn]).filter(Boolean).join('、'):'';const bs=sBc(n)+sEt(ec),vs=sMp(mx)+sPr(prc),ps2=hh?20:10,cs=HIGH_CH.has(ch)?15:8,ts=bs+vs+ps2+cs;u.push({phone:ph,tier:gT(ts),ts,bc:n,mx,ec,prc,ap:Math.round(ap*100)/100,me,pp:gPp(mx),ch,pv,rc,bs,vs,ps:ps2,cs})}u.sort((a,b)=>b.ts-a.ts);return{users:u,raw:rows.length}}
 
-  const scanStart = Math.max(...candidates) + 1;
-  for (let i = scanStart; i < TR; i++) {
-    if (skipSet.has(i)) continue;
-    const row = rawData[i];
-    const nn = countNE(row);
-    if (nn === 0) { skip(i,'空行'); continue; }
-    let isSummary=false;
-    for(let c=0;c<Math.min(6,TC);c++){const s=String(row[c]||'').trim();if(s&&/(小计|合计|汇总|总计)$/.test(s)){isSummary=true;break;}}
-    if(isSummary){skip(i,'小计/合计行');continue;}
-    // 公式行检测（如=SUM行）：检查任意单元格是否含公式
-    let hasFormula=false;
-    for(let c=0;c<TC;c++){const v=row[c];if(v!=null&&/^=\w+\(/.test(String(v))){hasFormula=true;break;}}
-    if(hasFormula){skip(i,'公式行');continue;}
-    // 单值纯数字行（如SUM结果）
-    if(nn===1){let singleIsNum=false;for(let c=0;c<TC;c++){const v=row[c];if(v!=null&&String(v).trim()){singleIsNum=/^\d+(\.\d+)?$/.test(String(v).trim());break;}}if(singleIsNum){skip(i,'单值数字行(疑似汇总)');continue;}}
-    const fv = row[0]!=null ? String(row[0]).trim() : '';
-    if (nn === 1 && fv.length > 8 && !/^\d+$/.test(fv)) { skip(i,'单值长文本行'); continue; }
-    // 重复表头检测：行值需与合成表头实际匹配（≥50%单元格值相同）
-    if(nn>=3){
-      let matchH=0;
-      for(let c=0;c<TC;c++){
-        const v=row[c];const h=compositeHeader[c];
-        if(v!=null&&h!=null&&String(v).trim()===String(h).replace(/\n/g,'').trim()&&String(v).trim().length>0)matchH++;
-      }
-      if(matchH>=Math.max(3,nn*0.5)){skip(i,'重复表头行');continue;}
-    }
-  }
-
-  return { compositeHeader, skippedRows: skipSet, skippedDetails, candidateCount: candidates.length, candidates };
+// ---- Rendering ----
+const root=document.getElementById('t1-page');
+function renderUpload(){
+  root.innerHTML=`<div class="t1-upload"><div class="t1-uzone" id="t1uz"><input type="file" id="t1fi" accept=".xlsx,.xls,.csv" style="display:none"><div class="uico"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg></div><h3>上传商机数据文件</h3><p>拖拽文件到此处，或点击选择文件</p><small>支持 .xlsx / .csv · 需包含手机号、价格、考试类型、渠道、省份</small></div><div class="t1-rules"><h4><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>评分规则（满分100分）</h4><div class="t1-rules-grid"><div class="t1-ri"><strong>行为维度（30分）</strong><p>浏览课程总数 + 浏览考试类型数</p></div><div class="t1-ri"><strong>价值维度（35分）</strong><p>最高浏览价格 + 有价格记录数</p></div><div class="t1-ri"><strong>产品维度（20分）</strong><p>热门考试→20分 其他→10分</p></div><div class="t1-ri"><strong>渠道维度（15分）</strong><p>高转化渠道→15分 其他→8分</p></div></div></div></div>`;
+  const uz=document.getElementById('t1uz'),fi=document.getElementById('t1fi');
+  uz.addEventListener('click',()=>fi.click());
+  fi.addEventListener('change',e=>{if(e.target.files[0])processFile(e.target.files[0])});
+  uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('dragover')});
+  uz.addEventListener('dragleave',()=>uz.classList.remove('dragover'));
+  uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('dragover');if(e.dataTransfer.files[0])processFile(e.dataTransfer.files[0])});
 }
 
-// ═══════ MAIN PIPELINE ═══════
-function proc(file) {
-  if (!file) return;
-  if (!file.name.match(/\.(xlsx?|csv)$/i)) return alert('请上传 Excel 或 CSV 文件');
-  G.fname = file.name;
-  document.getElementById('UZ').style.display = 'none';
-  document.getElementById('PNL').style.display = 'block';
-  document.getElementById('FN').textContent = file.name;
-  const r = new FileReader();
-  r.onload = e => run(file, e.target.result);
-  r.readAsArrayBuffer(file);
+function processFile(file){
+  if(typeof XLSX==='undefined'){toast('依赖库(XLSX)未加载，请检查网络后刷新页面重试','err');return}
+  if(!file)return;
+  document.getElementById('loadingOverlay').classList.add('show');
+  setTimeout(()=>{const rd=new FileReader();rd.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]],js=XLSX.utils.sheet_to_json(ws);if(!js.length)throw new Error('空文件');const cm=detect(Object.keys(js[0]));if(!cm.ph)throw new Error('未找到手机号字段');result=analyze(js,cm);result.fn=file.name;result.base=file.name.replace(/\.(xlsx|xls|csv)$/i,'');const _dms=file.name.match(/\d{4}/g);if(_dms){const _ds=_dms[_dms.length-1];result.dateStr='2026.'+_ds.slice(0,2)+'.'+_ds.slice(2,4)}else{const _now=new Date();result.dateStr=_now.getFullYear()+'.'+String(_now.getMonth()+1).padStart(2,'0')+'.'+String(_now.getDate()).padStart(2,'0')};document.getElementById('loadingOverlay').classList.remove('show');tab='dash';uPage=0;uFlt='全部';hPage=0;hFlt='全部';renderDash();updateGRight();toast('分析完成，共'+result.users.length+'个有效用户','ok')}catch(err){document.getElementById('loadingOverlay').classList.remove('show');toast('解析失败: '+err.message,'err')}};rd.readAsArrayBuffer(file)},80)}
+
+function renderDash(){
+  const u=result.users,tot=u.length,hp=u.filter(x=>['S级-战略核心高潜','A级-重点高潜','B级-中度高潜'].includes(x.tier)).length,avg=(u.reduce((s,x)=>s+x.ts,0)/tot).toFixed(1),sc=u.filter(x=>x.tier==='S级-战略核心高潜').length;
+  root.innerHTML=`<div class="file-bar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg><span class="fn">${result.fn}</span><span>原始 ${result.raw.toLocaleString()} 条 → 有效 ${tot.toLocaleString()} 人</span></div>
+  <div id="t1-tabs" style="display:flex;gap:3px;margin-bottom:16px"></div>
+  <div id="t1-content"></div>`;
+  renderTabs();
+  showT1Tab(tab);
 }
 
-function run(file, buf) {
-  let keyMap;
-  try { keyMap = JSON.parse(document.getElementById('KMT').value); } catch(e) { keyMap = DEFAULT_KEYMAP; }
-  const allMappedCols = new Set();
-  for (const kl of Object.values(keyMap)) kl.forEach(k => allMappedCols.add(k));
-
-  // ══ 读取工作簿 ══
-  SS(1,'run');
-  setTimeout(()=>{
-    let wb;
-    try { wb = XLSX.read(buf, {type:'array'}); } catch(e) { SS(1,'err','文件读取失败'); return; }
-
-    const sheetNames = wb.SheetNames;
-    const totalSheets = sheetNames.length;
-    let totalRawRows = 0, totalSkipped = 0, totalExpanded = 0, totalCleaned = 0;
-    const skippedSheets = [];
-    const allSkippedDetails = [];
-
-    document.getElementById('FM').textContent = `${totalSheets}个Sheet · ${(file.size/1024).toFixed(1)}KB`;
-    SS(1,'ok',`读取成功：${totalSheets}个Sheet [${sheetNames.join(', ')}]`);
-
-    // ══════════════════════════════════════
-    // 智能拼接：如果前一个值已有分隔符（；、，等），不再加顿号
-    function smartJoin(vs){
-      if(vs.length<=1)return vs.join('');
-      let r=vs[0];
-      for(let i=1;i<vs.length;i++){
-        const prev=r.slice(-1);
-        const next=vs[i][0]||'';
-        if(/[；;、，,\s]/.test(prev)||/[；;、，,]/.test(next)){r+=vs[i];}
-        else{r+='、'+vs[i];}
-      }
-      return r;
-    }
-
-    // processSheet: 处理单个Sheet，返回映射后的记录（性能优化版）
-    // ══════════════════════════════════════
-    function processSheet(sn) {
-      const ws = wb.Sheets[sn];
-      if (!ws || !ws['!ref']) return [];
-      const rng = XLSX.utils.decode_range(ws['!ref']);
-      const TR = rng.e.r-rng.s.r+1, TC = rng.e.c-rng.s.c+1;
-      if (TR < 2 || TC < 2) return [];
-
-      totalRawRows += TR;
-
-      // 快速读取原始数据，同时标记公式行
-      const rawData = new Array(TR);
-      const formulaRows = new Set();
-      for (let r=0;r<TR;r++){
-        const row=new Array(TC);
-        const rr=rng.s.r+r;
-        for(let c=0;c<TC;c++){
-          const cell=ws[XLSX.utils.encode_cell({r:rr,c:rng.s.c+c})];
-          row[c]=cell?cell.v:null;
-          if(cell&&cell.f)formulaRows.add(r);
-        }
-        rawData[r]=row;
-      }
-
-      // 合并单元格：一次遍历同时构建 mergeMap + mergeColSet + colMR
-      const merges=ws['!merges']||[];
-      const mergeMap=new Array(TR);
-      for(let r=0;r<TR;r++)mergeMap[r]=new Array(TC).fill(null); // 2D数组替代字符串key
-      const mergeColSet=new Set();
-      const colMR={};
-      for(let mi=0;mi<merges.length;mi++){
-        const m=merges[mi];
-        const sr=m.s.r-rng.s.r, sc=m.s.c-rng.s.c, er=m.e.r-rng.s.r, ec=m.e.c-rng.s.c;
-        if(sr<0||sc<0||er>=TR||ec>=TC)continue;
-        const tv=rawData[sr][sc];
-        const isVert=er>sr;
-        if(isVert){for(let c=sc;c<=ec;c++)mergeColSet.add(c);}
-        for(let r=sr;r<=er;r++)for(let c=sc;c<=ec;c++)mergeMap[r][c]=tv;
-        // colMR：只统计有值的纵向合并
-        if(isVert&&tv!=null&&String(tv).trim()!==''){
-          const span=er-sr+1;
-          for(let c=sc;c<=ec;c++)colMR[c]=(colMR[c]||0)+span;
-        }
-      }
-
-      // STEP 1: 嗅探表头
-      const{compositeHeader,skippedRows,skippedDetails,candidateCount,candidates}=detectHeader(rawData,mergeMap);
-      // 补充过滤：公式行（XLSX.js cell.f标记）
-      formulaRows.forEach(r=>{
-        if(!skippedRows.has(r)){
-          skippedRows.add(r);
-          skippedDetails.push({row:r,reason:'公式行'});
-        }
-      });
-      const hasMerges=mergeColSet.size>0;
-      totalSkipped += skippedRows.size;
-      skippedDetails.forEach(d => {
-        const rowData = rawData[d.row] || [];
-        const preview = rowData.filter(v=>v!=null&&String(v).trim()!=='').map(v=>String(v).trim().substring(0,30)).join(' | ');
-        allSkippedDetails.push({sheet:sn, row:d.row+1, reason:d.reason, preview});
-      });
-
-      // STEP 2: 清洗
-      const rawH=compositeHeader.map((h,i)=>(h!=null&&String(h).trim()!=='')?String(h).replace(/\s+/g,'').replace(/\n/g,'').trim():`列${i+1}`);
-      const headers=[...rawH];
-
-      // === Anchor-based分组：用合并区间的物理边界定义分组 ===
-      // 收集数据区每列的有值纵向合并区间
-      const hdrEnd=Math.max(...candidates);
-      const colSpans={};
-      for(let mi=0;mi<merges.length;mi++){
-        const m=merges[mi];
-        const sr=m.s.r-rng.s.r,er=m.e.r-rng.s.r,sc=m.s.c-rng.s.c,ec=m.e.c-rng.s.c;
-        if(er<=sr||sr<=hdrEnd)continue; // 跳过横向合并和表头区
-        const tv=rawData[sr]?rawData[sr][sc]:null;
-        if(tv==null||String(tv).trim()==='')continue;
-        for(let c=sc;c<=ec;c++){
-          if(!colSpans[c])colSpans[c]=[];
-          colSpans[c].push([sr,er]);
-        }
-      }
-      // 找anchor列=非序号列中合并区间最多的
-      let anchor=-1,maxSpans=0;
-      for(const c in colSpans){
-        const ci=parseInt(c);
-        if(isSerialCol(headers[ci]))continue;
-        if(colSpans[c].length>maxSpans){maxSpans=colSpans[c].length;anchor=ci;}
-      }
-      // keyCols=有合并区间且非序号的列, varCols=其余
-      let keyCols=[],varCols=[];
-      if(anchor>=0){
-        headers.forEach((h,i)=>{
-          if(isSerialCol(h))varCols.push(i);
-          else if(colSpans[i])keyCols.push(i);
-          else varCols.push(i);
-        });
-      }
-      let keyColSet=new Set(keyCols);
-      const CONTENT_RE=/[\w\u4e00-\u9fff]/;
-
-      const expanded=[];
-      const lastKey={};
-      for(let ri=0;ri<TR;ri++){
-        if(skippedRows.has(ri))continue;
-        const row=rawData[ri];
-        let hasContent=false;
-        for(let ci=0;ci<TC;ci++){if(row[ci]!=null&&CONTENT_RE.test(String(row[ci]))){hasContent=true;break;}}
-        if(!hasContent)continue;
-        let rawNE=0,allNum=true;
-        for(let ci=0;ci<TC;ci++){const v=row[ci];if(v!=null&&String(v).trim()){rawNE++;if(!/^\d+(\.\d+)?$/.test(String(v).trim()))allNum=false;}}
-        if(rawNE<=2&&allNum)continue;
-        const out=new Array(TC);
-        for(let ci=0;ci<TC;ci++){
-          let val=row[ci];
-          if(val==null||String(val).trim()==='')val=mergeMap[ri]?mergeMap[ri][ci]:null;
-          if(anchor>=0){
-            if((val==null||String(val).trim()==='')&&keyColSet.has(ci))val=lastKey[ci]??'';
-            else if(val!=null&&String(val).trim()!=='')lastKey[ci]=val;
-          }
-          out[ci]=(val==null||val===undefined)?'':String(val).replace(/\r?\n/g,' ').trim();
-        }
-        expanded.push({ri,out});
-      }
-      totalExpanded += expanded.length;
-
-      let finalHeaders=[...headers];
-      const cleanedRows=[];
-
-      if(anchor>=0&&keyCols.length>0){
-        // 用anchor列的合并区间构建分组
-        const anchorSpans=colSpans[anchor].slice().sort((a,b)=>a[0]-b[0]);
-        const row2grp={};
-        let gid=0;
-        for(const[s,e]of anchorSpans){
-          for(let r=s;r<=e;r++){if(!skippedRows.has(r))row2grp[r]=gid;}
-          gid++;
-        }
-        // 不在任何合并区间的行→各自独立
-        expanded.forEach(({ri})=>{if(!(ri in row2grp)){row2grp[ri]=gid++;} });
-
-        // 构建组→展开行索引映射
-        const grpMap={};const grpOrder=[];
-        expanded.forEach(({ri},ei)=>{
-          const g=row2grp[ri]??gid++;
-          if(!grpMap[g]){grpMap[g]=[];grpOrder.push(g);}
-          grpMap[g].push(ei);
-        });
-
-        // 序号冲突检测
-        const si=headers.findIndex(isSerialCol);
-        let abortMerge=false;
-        if(si!==-1){
-          const rnIdx2=headers.findIndex(h=>/人数|名额|计划数/.test(h));
-          for(const g of grpOrder){
-            const eis=grpMap[g];
-            if(eis.length<=1)continue;
-            const sv=new Set();
-            for(const ei of eis){const v=expanded[ei].out[si];if(v)sv.add(v);}
-            if(sv.size>1){
-              if(rnIdx2!==-1){
-                const rv=new Set();
-                for(const ei of eis){const v=expanded[ei].out[rnIdx2];if(v)rv.add(v);}
-                if(rv.size>1){abortMerge=true;break;}
-              } else {
-                const pnIdx=headers.findIndex(h=>/岗位|职位/.test(h)&&!/类别|类型|代码|编码/.test(h));
-                if(pnIdx!==-1){
-                  const pv=new Set();
-                  for(const ei of eis){const v=expanded[ei].out[pnIdx];if(v)pv.add(v);}
-                  if(pv.size>1){abortMerge=true;break;}
-                }
-              }
-            }
-          }
-        }
-
-        if(abortMerge){
-          expanded.forEach(({out})=>cleanedRows.push(out));
-        } else {
-          // 在每个anchor组内，按非varCol值做子分组（不同值=不同子岗位）
-          for(const g of grpOrder){
-            const eis=grpMap[g];
-            if(eis.length<=1){
-              cleanedRows.push([...expanded[eis[0]].out]);
-            } else {
-              // 找出组内值不同的非varCol列作为子分组依据
-              const varColSet=new Set(varCols);
-              const subKeyCols=[];
-              for(let ci=0;ci<finalHeaders.length;ci++){
-                if(varColSet.has(ci))continue; // varCols(序号/专业等)是合并目标，不参与子分组
-                const vals=new Set();
-                for(const ei of eis){const v=expanded[ei].out[ci].trim();if(v)vals.add(v);}
-                if(vals.size>1)subKeyCols.push(ci);
-              }
-              // 子分组：按子分组列的值组合分组
-              if(subKeyCols.length===0){
-                // 所有行完全一样→合并为1行
-                const out=new Array(finalHeaders.length);
-                for(let ci=0;ci<finalHeaders.length;ci++){
-                  if(keyColSet.has(ci)){out[ci]=expanded[eis[0]].out[ci];}
-                  else{const vs=[];const seen=new Set();for(const ei of eis){const v=expanded[ei].out[ci].trim();if(v&&v!=='null'&&!seen.has(v)){seen.add(v);vs.push(v);}}out[ci]=smartJoin(vs);}
-                }
-                cleanedRows.push(out);
-              } else {
-                // MERGE_FRIENDLY check: 专业/学科/电话/薪酬等列变化时应合并不拆分
-                const MERGE_FRIENDLY=/专业|学科|大专|大学|本科|研究生|硕士|博士|中专|电话|联系|咨询|传真|邮[箱件]|网[址站]|地[址点]|薪[资酬]|待遇|工资/;
-                const splitCols=subKeyCols.filter(ci=>!MERGE_FRIENDLY.test(finalHeaders[ci]));
-                if(splitCols.length===0){
-                  // 所有变化列都是合并友好型→全部合并为1行
-                  const out=new Array(finalHeaders.length);
-                  for(let ci=0;ci<finalHeaders.length;ci++){
-                    if(keyColSet.has(ci)){out[ci]=expanded[eis[0]].out[ci];}
-                    else{const vs=[];const seen=new Set();for(const ei of eis){const v=expanded[ei].out[ci].trim();if(v&&v!=='null'&&!seen.has(v)){seen.add(v);vs.push(v);}}out[ci]=smartJoin(vs);}
-                  }
-                  cleanedRows.push(out);
-                } else {
-                  // 按非友好列做子分组，友好列在组内合并
-                  const subGrp2={},subOrder2=[];
-                  for(const ei of eis){
-                    const sk=splitCols.map(ci=>expanded[ei].out[ci].trim()).join('|||');
-                    if(!subGrp2[sk]){subGrp2[sk]=[];subOrder2.push(sk);}
-                    subGrp2[sk].push(ei);
-                  }
-                  const rnIdx3=finalHeaders.findIndex(h=>/人数|名额|计划数/.test(h));
-                  let isFirstSub=true;
-                  for(const sk of subOrder2){
-                    const seis=subGrp2[sk];
-                    const out=new Array(finalHeaders.length);
-                    for(let ci=0;ci<finalHeaders.length;ci++){
-                      if(keyColSet.has(ci)){out[ci]=expanded[seis[0]].out[ci];}
-                      else{const vs=[];const seen=new Set();for(const ei of seis){const v=expanded[ei].out[ci].trim();if(v&&v!=='null'&&!seen.has(v)){seen.add(v);vs.push(v);}}out[ci]=smartJoin(vs);}
-                    }
-                    if(!isFirstSub&&rnIdx3!==-1)out[rnIdx3]='';
-                    isFirstSub=false;
-                    cleanedRows.push(out);
-                  }
-                }
-              }
-            }
-          }
-          // 归并后序号列变成合并值→删除
-          const si2=finalHeaders.findIndex(isSerialCol);
-          if(si2!==-1&&cleanedRows.some(r=>/、/.test(r[si2]))){
-            finalHeaders.splice(si2,1);
-            cleanedRows.forEach(r=>r.splice(si2,1));
-          }
-        }
-      } else {
-        expanded.forEach(({out})=>cleanedRows.push(out));
-      }
-      totalCleaned += cleanedRows.length;
-
-      // STEP 3: 字段映射（优化：预计算列名→索引映射）
-      const cleanH=finalHeaders.map(h=>h.replace(/\s+/g,'').replace(/\n/g,''));
-      const colIdx={};
-      cleanH.forEach((h,i)=>{colIdx[h]=i;});
-
-      const sheetRecs=[];
-      for(let ri=0;ri<cleanedRows.length;ri++){
-        const row=cleanedRows[ri];
-
-        // 字段映射
-        const rec={};
-        const selectedCol={};
-        for(const[target,mapped]of Object.entries(keyMap)){
-          rec[target]='';
-          for(let mi=0;mi<mapped.length;mi++){
-            const key=mapped[mi];
-            const idx=colIdx[key];
-            if(idx!==undefined){
-              const v=row[idx];
-              if(v&&v.trim()){
-                rec[target]=v.replace(/\s+/g,'');
-                selectedCol[target]=key;
-                break;
-              }
-            }
-          }
-        }
-
-        // 未匹配字段（用Set避免O(n)查重）
-        const nmParts=[];
-        const nmSet=new Set();
-        const usedCols=new Set(Object.values(selectedCol));
-        for(let ci=0;ci<cleanH.length;ci++){
-          const cn=cleanH[ci];
-          const cv=(row[ci]||'').trim();
-          if(!allMappedCols.has(cn)&&cv){const s=`${cn}：${cv}`;nmSet.add(s);nmParts.push(s);}
-        }
-        for(const[target,mapped]of Object.entries(keyMap)){
-          for(let mi=0;mi<mapped.length;mi++){
-            const cn=mapped[mi];
-            const idx=colIdx[cn];
-            if(idx!==undefined&&!usedCols.has(cn)){
-              const cv=(row[idx]||'').trim();
-              if(cv){const s=`${cn}：${cv}`;if(!nmSet.has(s)){nmSet.add(s);nmParts.push(s);}}
-            }
-          }
-        }
-        rec.not_match_field=nmParts.join('\n');
-
-        sheetRecs.push(rec);
-      }
-
-      return sheetRecs;
-    }
-    // ══════════════════════════════════════
-
-    // ══ 职位表Sheet检测 ══
-    // 职位Sheet检测：名称严格匹配 + 内容双类别检测
-    const NAME_KW=/(岗位|职位|招[聘录考]岗|招[聘录考]职|招[聘录考]计划|招[聘录考]条件|招[聘录考]公告|招[聘录]人|[招录]用)/;
-    const CAT1=/(岗位|职位|招[聘录考]岗|招[聘录考]职|招[聘录]人数|招[聘录考]名额|招聘单位|招聘部门)/;
-    const CAT2=/(学历|学位|专业要求|年龄|条件|人数|性别|户籍|招[聘录]人数|招[聘录考]名额)/;
-
-    function isPositionSheet(sn) {
-      // Sheet名包含职位/岗位等复合词 → 直接通过
-      if (NAME_KW.test(sn)) return true;
-      // 名称未命中 → 检查前5行内容，需同时包含"岗位身份"和"要求"两类关键词
-      const ws = wb.Sheets[sn];
-      if (!ws || !ws['!ref']) return false;
-      const rng = XLSX.utils.decode_range(ws['!ref']);
-      let c1=0,c2=0;
-      for (let r = rng.s.r; r <= Math.min(rng.s.r + 4, rng.e.r); r++) {
-        for (let c = rng.s.c; c <= Math.min(rng.s.c + 29, rng.e.c); c++) {
-          const cell = ws[XLSX.utils.encode_cell({r, c})];
-          if (!cell) continue;
-          const s=String(cell.v).trim();
-          if (s.length>30) continue;
-          if (CAT1.test(s)) c1++;
-          if (CAT2.test(s)) c2++;
-        }
-      }
-      return c1>=1 && c2>=2;
-    }
-
-    // 过滤：只处理职位表Sheet
-    const posSheets = sheetNames.filter(sn => isPositionSheet(sn));
-    const skipSheets = sheetNames.filter(sn => !isPositionSheet(sn));
-
-    document.getElementById('FM').textContent = `${totalSheets}个Sheet · 职位表${posSheets.length}个 · ${(file.size/1024).toFixed(1)}KB`;
-    let s1msg = `共${totalSheets}个Sheet`;
-    if (skipSheets.length > 0) s1msg += `，跳过非职位表: ${skipSheets.join('、')}`;
-    s1msg += `，处理: ${posSheets.join('、')}`;
-    SS(1, 'ok', s1msg);
-
-    // ══ STEP 2: 遍历职位表Sheet处理 ══
-    SS(2,'run');
-    setTimeout(()=>{
-      const allMappedRecs = [];
-      const matchedFields = new Set();
-
-      posSheets.forEach(sn => {
-        const recs = processSheet(sn);
-        recs.forEach(rec => {
-          allMappedRecs.push(rec);
-          for (const f of ALL_FIELDS) {
-            if (rec[f] && String(rec[f]).trim()) matchedFields.add(f);
-          }
-        });
-      });
-
-      document.getElementById('N1').textContent = totalRawRows;
-      document.getElementById('N2').textContent = totalSkipped;
-      document.getElementById('N3').textContent = totalExpanded;
-      document.getElementById('N4').textContent = totalCleaned;
-
-      const processedCount = totalSheets - skippedSheets.length;
-      let s2msg = `处理${processedCount}/${totalSheets}个Sheet`;
-      if(skippedSheets.length>0) s2msg += `，跳过: ${skippedSheets.map(s=>s.name).join('、')}`;
-      s2msg += ` | 总行${totalRawRows}→有效${totalExpanded}→清洗${totalCleaned}条`;
-      SS(2, skippedSheets.length>0?'hi':'ok', s2msg);
-
-      // 映射badge
-      SS(3,'run');
-      setTimeout(()=>{
-        const bh=[];
-        for(const f of ALL_FIELDS){if(['status','unique_key_md5'].includes(f))continue;if(matchedFields.has(f))bh.push(`<span class="fb y">✓ ${FIRST_CN[f]||f}</span>`);}
-        document.getElementById('FMB').innerHTML=bh.join('');
-        document.getElementById('FM2').classList.add('show');
-        SS(3,'ok',`映射命中${matchedFields.size}个标准字段，合计${allMappedRecs.length}条记录`);
-
-        // ══ STEP 4: 空行过滤 + MD5去重 ══
-        SS(4,'run');
-        setTimeout(()=>{
-          const md5Set=new Set();
-          const finalData=[];
-
-          allMappedRecs.forEach(rec=>{
-            // 空行跳过：所有值为空，或所有值都不含字母/数字/汉字（如只有标点符号·等）
-            const hasContent=Object.entries(rec).some(([k,v])=>k!=='not_match_field'&&v&&/[\w\u4e00-\u9fff]/.test(String(v)));
-            if(!hasContent)return;
-            rec.status='0';
-            for(const[f,v]of Object.entries(rec)){if(FIELD_LIMITS[f]&&typeof v==='string'&&v.length>FIELD_LIMITS[f])rec[f]=v.substring(0,FIELD_LIMITS[f]);}
-            const sorted=Object.entries(rec).sort((a,b)=>a[0].localeCompare(b[0]));
-            const hash=md5(sorted.map(([k,v])=>`${k}=${v}`).join('&'));
-            rec.unique_key_md5=hash;
-            if(md5Set.has(hash))return;
-            md5Set.add(hash);
-            finalData.push(rec);
-          });
-
-          G.finalData=finalData;
-          G.skippedDetails=allSkippedDetails;
-          document.getElementById('N5').textContent=finalData.length;
-
-          // 计算入库招考总人数
-          let finalRNSum=0,finalRNAllNum=true;
-          finalData.forEach(rec=>{
-            const v=(rec.recruitment_number||'').trim();
-            if(!v)return;
-            const n=parseFloat(v);
-            if(isNaN(n))finalRNAllNum=false;
-            else finalRNSum+=n;
-          });
-          // 显示入库招考总人数
-          document.getElementById('N7').textContent=finalRNAllNum?finalRNSum:'人数不是数字';
-          document.getElementById('N7').style.fontSize=finalRNAllNum?'18px':'12px';
-          SS(4,'ok',`空行过滤+MD5去重：${allMappedRecs.length}→${finalData.length}条`);
-
-          // ══ STEP 5 ══
-          SS(5,'run');
-          setTimeout(()=>{
-            document.getElementById('RC').textContent=finalData.length;
-            document.getElementById('RF').textContent=ALL_FIELDS.length;
-            document.getElementById('SG').classList.add('show');
-            document.getElementById('RB').classList.add('show');
-            SS(5,'ok',`预览表头=映射第一值，下载表头=中文字段名`);
-            renderPreview();
-            renderSkipped();
-          },80);
-        },100);
-      },100);
-    },100);
-  },100);
+function renderTabs(){
+  const el=document.getElementById('t1-tabs');
+  el.innerHTML=[['dash','总览'],['ulist','全量名单'],['hlist','高潜名单']].map(([k,l])=>`<button class="g-nav-btn${tab===k?' active':''}" data-t="${k}" style="font-size:12px;padding:5px 14px">${l}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.t;showT1Tab(tab);renderTabs()}));
 }
 
-// ═══════ 第五步：预览（表头=映射字段第一值）═══════
-function renderPreview(){
-  document.getElementById('PV').classList.add('show');
-  const HIDE_FIELDS=new Set(['status','unique_key_md5']);
-  const showF=ALL_FIELDS.filter(f=>!HIDE_FIELDS.has(f)&&G.finalData.some(r=>r[f]&&String(r[f]).trim()));
-  let h='<table><thead><tr>';
-  showF.forEach(f=>{
-    // 预览表头用映射字段的第一个值
-    const label=FIRST_CN[f]||f;
-    h+=`<th class="thv" title="${f}">${label}</th>`;
+function showT1Tab(t){
+  const c=document.getElementById('t1-content'),u=result.users,tot=u.length;
+  if(t==='dash'){
+    const hp=u.filter(x=>['S级-战略核心高潜','A级-重点高潜','B级-中度高潜'].includes(x.tier)).length,avg=(u.reduce((s,x)=>s+x.ts,0)/tot).toFixed(1),sc=u.filter(x=>x.tier==='S级-战略核心高潜').length;
+    c.innerHTML=`<div class="stat-row"><div class="stat-card"><div class="stat-label">有效用户</div><div class="stat-value">${tot.toLocaleString()}</div><div class="stat-sub">原始 ${result.raw.toLocaleString()} 条</div></div><div class="stat-card ac-r"><div class="stat-label">高潜用户 S+A+B</div><div class="stat-value">${hp}</div><div class="stat-sub">占比 ${(hp/tot*100).toFixed(1)}%</div></div><div class="stat-card ac-b"><div class="stat-label">平均得分</div><div class="stat-value">${avg}</div><div class="stat-sub">满分100分</div></div><div class="stat-card ac-r"><div class="stat-label">S级用户</div><div class="stat-value">${sc}</div><div class="stat-sub">24小时内跟进</div></div></div>
+    <div class="cards-row c2"><div class="card"><div class="card-title">分层占比</div><div><canvas id="t1pie"></canvas></div></div><div class="card"><div class="card-title">各层级维度均分</div><div><canvas id="t1dim"></canvas></div></div></div>
+    <div class="cards-row c2eq"><div class="card"><div class="card-title">考试类型 Top10</div><div><canvas id="t1exam"></canvas></div></div><div class="card"><div class="card-title">渠道分布</div><div><canvas id="t1ch"></canvas></div></div></div>
+    <div class="card"><div class="card-title">分层统计表</div><div class="tbl-wrap">${mkSummaryTbl(u)}</div></div>`;
+    setTimeout(()=>drawCharts(u),50);
+  } else if(t==='ulist'){
+    const flt=getF(u,uFlt),pg=uPage;
+    c.innerHTML=`<div class="card"><div class="card-title">全量用户分层名单（${flt.length}人）</div><div class="filters" id="t1uf"></div><div class="tbl-wrap">${mkUserTbl(flt,pg)}</div><div class="pager" id="t1up"></div></div>`;
+    renderFlt('t1uf',u,uFlt,'T1.setUF');renderPg('t1up',flt.length,pg,'T1.setUP');
+  } else {
+    const hu=u.filter(x=>['S级-战略核心高潜','A级-重点高潜','B级-中度高潜'].includes(x.tier)),flt=getF(hu,hFlt),pg=hPage;
+    c.innerHTML=`<div class="card"><div class="card-title">高潜用户 S+A+B（${flt.length}人）</div><div class="filters" id="t1hf"></div><div class="tbl-wrap">${mkUserTbl(flt,pg)}</div><div class="pager" id="t1hp"></div></div>`;
+    renderFlt('t1hf',hu,hFlt,'T1.setHF');renderPg('t1hp',flt.length,pg,'T1.setHP');
+  }
+}
+
+function getF(u,f){return f==='全部'?u:u.filter(x=>x.tier===f)}
+function renderFlt(id,u,cur,fn){const el=document.getElementById(id);if(!el)return;let h=`<button class="fbtn${cur==='全部'?' active':''}" onclick="${fn}('全部')">全部(${u.length})</button>`;TIERS.forEach(t=>{const c=u.filter(x=>x.tier===t).length;h+=`<button class="fbtn${cur===t?' active':''}" onclick="${fn}('${t}')">${TL(t)}级(${c})</button>`});el.innerHTML=h}
+function renderPg(id,tot,pg,fn){const el=document.getElementById(id);if(!el)return;const tp=Math.ceil(tot/PS);if(tp<=1){el.innerHTML='';return}el.innerHTML=`<button class="pg-btn" ${pg===0?'disabled':''} onclick="${fn}(${pg-1})">上一页</button><span class="pg-info">${pg+1}/${tp} (${tot}条)</span><button class="pg-btn" ${pg>=tp-1?'disabled':''} onclick="${fn}(${pg+1})">下一页</button>`}
+
+function mkSummaryTbl(u){const tot=u.length;let h='<table><thead><tr>';['分层','门槛','人数','占比','均分','优先级','时效','转化率'].forEach(x=>h+=`<th>${x}</th>`);h+='</tr></thead><tbody>';TIERS.forEach(t=>{const l=TL(t),cfg=TC[l],sub=u.filter(x=>x.tier===t),c=sub.length,avg=c>0?(sub.reduce((s,x)=>s+x.ts,0)/c).toFixed(1):'0';h+=`<tr class="tr-${l}"><td><span class="tier-badge tier-${l}">${l}</span> ${t}</td><td>≥${cfg.min}</td><td style="font-weight:700">${c}</td><td>${(c/tot*100).toFixed(1)}%</td><td>${avg}</td><td>${cfg.pr}</td><td>${cfg.tm}</td><td>${cfg.rt}</td></tr>`});const avg=(u.reduce((s,x)=>s+x.ts,0)/tot).toFixed(1);h+=`<tr class="tr-total"><td>合计</td><td>-</td><td>${tot}</td><td>100%</td><td>${avg}</td><td colspan="3">-</td></tr></tbody></table>`;return h}
+
+function mkUserTbl(u,pg){const st=pg*PS,sl=u.slice(st,st+PS);let h='<table><thead><tr>';['#','手机号','分层','分','浏览','最高价','考试类型','偏好','渠道','省份'].forEach(x=>h+=`<th>${x}</th>`);h+='</tr></thead><tbody>';sl.forEach((x,i)=>{const l=TL(x.tier);h+=`<tr><td>${st+i+1}</td><td style="font-family:var(--font-m);font-size:11px">${x.phone.slice(0,3)}****${x.phone.slice(7)}</td><td><span class="tier-badge tier-${l}">${l}</span></td><td style="font-weight:700">${x.ts}</td><td>${x.bc}</td><td>${x.mx>0?'¥'+x.mx.toLocaleString():'-'}</td><td>${x.me}</td><td style="font-size:10px">${x.pp}</td><td style="font-size:10px">${x.ch.length>10?x.ch.slice(0,10)+'…':x.ch}</td><td>${x.pv}</td></tr>`});h+='</tbody></table>';return h}
+
+function drawCharts(u){
+  Object.values(charts).forEach(c=>c.destroy());charts={};const tot=u.length;const TC2=TIERS.map(t=>TC[TL(t)].c);
+  charts.pie=new Chart(document.getElementById('t1pie'),{type:'doughnut',data:{labels:TIERS.map(t=>TL(t)+'级'),datasets:[{data:TIERS.map(t=>u.filter(x=>x.tier===t).length),backgroundColor:TC2,borderWidth:0}]},options:{responsive:true,cutout:'55%',plugins:{legend:{position:'bottom',labels:{color:'#8896b3',font:{size:11},usePointStyle:true,pointStyleWidth:7,padding:10}},tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw}人 (${(c.raw/tot*100).toFixed(1)}%)`}}}}});
+  const mA=k=>TIERS.map(t=>{const s=u.filter(x=>x.tier===t);return s.length?+(s.reduce((a,x)=>a+x[k],0)/s.length).toFixed(1):0});
+  charts.dim=new Chart(document.getElementById('t1dim'),{type:'bar',data:{labels:TIERS.map(t=>TL(t)+'级'),datasets:[{label:'行为',data:mA('bs'),backgroundColor:'#4c6ef5',borderRadius:2},{label:'价值',data:mA('vs'),backgroundColor:'#f97316',borderRadius:2},{label:'产品',data:mA('ps'),backgroundColor:'#12b886',borderRadius:2},{label:'渠道',data:mA('cs'),backgroundColor:'#845ef7',borderRadius:2}]},options:{responsive:true,scales:{x:{stacked:true,ticks:{color:'#8896b3',font:{size:11}},grid:{display:false}},y:{stacked:true,max:105,ticks:{color:'#566380',font:{size:10}},grid:{color:'#1e2a42'}}},plugins:{legend:{position:'bottom',labels:{color:'#8896b3',font:{size:10},usePointStyle:true,pointStyleWidth:7,padding:10}}}}});
+  const ef={};u.forEach(x=>{if(x.me)ef[x.me]=(ef[x.me]||0)+1});const et=Object.entries(ef).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  charts.exam=new Chart(document.getElementById('t1exam'),{type:'bar',data:{labels:et.map(([n])=>n.length>7?n.slice(0,7)+'…':n),datasets:[{data:et.map(([,v])=>v),backgroundColor:et.map(([n])=>HOT_EXAMS.has(n)?'#ef4444':'#475569'),borderRadius:3}]},options:{indexAxis:'y',responsive:true,scales:{x:{ticks:{color:'#566380',font:{size:10}},grid:{color:'#1e2a42'}},y:{ticks:{color:'#8896b3',font:{size:10}},grid:{display:false}}},plugins:{legend:{display:false}}}});
+  const cf={};u.forEach(x=>{if(x.ch)cf[x.ch]=(cf[x.ch]||0)+1});const ct=Object.entries(cf).sort((a,b)=>b[1]-a[1]);
+  charts.ch=new Chart(document.getElementById('t1ch'),{type:'bar',data:{labels:ct.map(([n])=>n.length>12?n.slice(0,12)+'…':n),datasets:[{data:ct.map(([,v])=>v),backgroundColor:ct.map(([n])=>HIGH_CH.has(n)?'#4c6ef5':'#475569'),borderRadius:3}]},options:{indexAxis:'y',responsive:true,scales:{x:{ticks:{color:'#566380',font:{size:10}},grid:{color:'#1e2a42'}},y:{ticks:{color:'#8896b3',font:{size:10}},grid:{display:false}}},plugins:{legend:{display:false}}}});
+}
+
+function exportExcel(){if(!result)return;const u=result.users,tot=u.length;
+// Detect if xlsx-js-style is loaded (supports cell styling)
+let hasStyle=false;try{const _t=XLSX.utils.aoa_to_sheet([[{v:'test',s:{font:{bold:true}}}]]);hasStyle=!!(_t['A1']&&_t['A1'].s)}catch(e){}
+function _s(v,style){return hasStyle?{v:v!=null?v:'',s:style}:(v!=null?v:'')}
+// Style constants
+const hdrS={font:{name:'Arial',sz:10,bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1A1A2E'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{top:{style:'thin',color:{rgb:'DEE2E6'}},bottom:{style:'thin',color:{rgb:'DEE2E6'}},left:{style:'thin',color:{rgb:'DEE2E6'}},right:{style:'thin',color:{rgb:'DEE2E6'}}}};
+const cellS={font:{name:'Arial',sz:9},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{top:{style:'thin',color:{rgb:'DEE2E6'}},bottom:{style:'thin',color:{rgb:'DEE2E6'}},left:{style:'thin',color:{rgb:'DEE2E6'}},right:{style:'thin',color:{rgb:'DEE2E6'}}}};
+const cellL={...cellS,alignment:{horizontal:'left',vertical:'center',wrapText:true}};
+const boldC={...cellS,font:{name:'Arial',sz:9,bold:true}};
+const secS={font:{name:'Arial',sz:11,bold:true,color:{rgb:'16213E'}}};
+const titleS={font:{name:'Arial',sz:14,bold:true,color:{rgb:'1A1A2E'}},alignment:{horizontal:'center',vertical:'center'}};
+const tierFill={S:'FDE8E8',A:'FEF3E2',B:'FEF9E7',C:'EAF2F8',D:'F2F3F4'};
+const totalFill='EEF2F7';
+const altFill='F8F9FA';
+function cs(v,s){return _s(v,s||cellS)}
+function csBold(v,fill){return _s(v,{...boldC,fill:fill?{fgColor:{rgb:fill}}:undefined})}
+function csCell(v,fill){return _s(v,{...cellS,fill:fill?{fgColor:{rgb:fill}}:undefined})}
+function csCellL(v,fill){return _s(v,{...cellL,fill:fill?{fgColor:{rgb:fill}}:undefined})}
+function hdr(v){return _s(v,hdrS)}
+
+// ====== Sheet 1: 分层汇总 ======
+const ws1Data=[];
+// Row 0: title
+ws1Data.push([_s('商机分析 · 分层统计报告（3月用户数据 '+result.dateStr+'）',titleS)]);
+ws1Data.push([]);// blank row
+// Section 1
+ws1Data.push([_s('一、用户分层统计',secS)]);
+ws1Data.push(['分层等级','得分门槛','用户数量','占比','平均得分','跟进优先级','时效要求','预期转化率'].map(h=>hdr(h)));
+TIERS.forEach(t=>{const l=TL(t),cfg=TC[l],sub=u.filter(x=>x.tier===t),c=sub.length,avg=c>0?(sub.reduce((s,x)=>s+x.ts,0)/c).toFixed(1):'0',f=tierFill[l];ws1Data.push([csCell(t,f),csCell('≥'+cfg.min+'分',f),csBold(c,f),csCell((c/tot*100).toFixed(1)+'%',f),csBold(avg,f),csCell(cfg.pr,f),csCell(cfg.tm,f),csCell(cfg.rt,f)])});
+const tavg=(u.reduce((s,x)=>s+x.ts,0)/tot).toFixed(1);
+ws1Data.push([csBold('合计',totalFill),csCell('-',totalFill),csBold(tot,totalFill),csBold('100%',totalFill),csBold(tavg,totalFill),csCell('-',totalFill),csCell('-',totalFill),csCell('-',totalFill)]);
+ws1Data.push([]);
+// Section 2: dimensions
+ws1Data.push([_s('二、各维度得分均值',secS)]);
+ws1Data.push(['分层等级','行为维度均分(30分)','价值维度均分(35分)','产品维度均分(20分)','渠道维度均分(15分)','总分均值(100分)'].map(h=>hdr(h)));
+TIERS.forEach(t=>{const l=TL(t),sub=u.filter(x=>x.tier===t),f=tierFill[l];if(!sub.length)return;ws1Data.push([csCell(t,f),csCell(+(sub.reduce((s,x)=>s+x.bs,0)/sub.length).toFixed(1),f),csCell(+(sub.reduce((s,x)=>s+x.vs,0)/sub.length).toFixed(1),f),csCell(+(sub.reduce((s,x)=>s+x.ps,0)/sub.length).toFixed(1),f),csCell(+(sub.reduce((s,x)=>s+x.cs,0)/sub.length).toFixed(1),f),csBold(+(sub.reduce((s,x)=>s+x.ts,0)/sub.length).toFixed(1),f)])});
+ws1Data.push([]);
+// Section 3: exam types
+ws1Data.push([_s('三、核心需求（考试类型）分布',secS)]);
+ws1Data.push(['排名','考试类型','用户数','占比','热门考试'].map(h=>hdr(h)));
+const ef={};u.forEach(x=>{if(x.me)ef[x.me]=(ef[x.me]||0)+1});
+Object.entries(ef).sort((a,b)=>b[1]-a[1]).slice(0,15).forEach(([ex,cnt],i)=>{const f=i%2===1?altFill:null;ws1Data.push([csCell(i+1,f),csCell(ex,f),csCell(cnt,f),csCell((cnt/tot*100).toFixed(1)+'%',f),csCell(HOT_EXAMS.has(ex)?'是':'否',f)])});
+ws1Data.push([]);
+// Section 4: channels
+ws1Data.push([_s('四、渠道分布',secS)]);
+ws1Data.push(['渠道名称','用户数','占比','高转化渠道'].map(h=>hdr(h)));
+const cf={};u.forEach(x=>{if(x.ch)cf[x.ch]=(cf[x.ch]||0)+1});
+Object.entries(cf).sort((a,b)=>b[1]-a[1]).forEach(([ch,cnt],i)=>{const f=i%2===1?altFill:null;ws1Data.push([csCell(ch,f),csCell(cnt,f),csCell((cnt/tot*100).toFixed(1)+'%',f),csCell(HIGH_CH.has(ch)?'是':'否',f)])});
+ws1Data.push([]);
+// Section 5: provinces
+ws1Data.push([_s('五、省份分布Top15',secS)]);
+ws1Data.push(['排名','省份','用户数','占比','高潜用户(S+A+B)'].map(h=>hdr(h)));
+const pf={};u.forEach(x=>{if(x.pv)pf[x.pv]=(pf[x.pv]||0)+1});
+Object.entries(pf).sort((a,b)=>b[1]-a[1]).slice(0,15).forEach(([pv,cnt],i)=>{const hp=u.filter(x=>x.pv===pv&&['S级-战略核心高潜','A级-重点高潜','B级-中度高潜'].includes(x.tier)).length;const f=i%2===1?altFill:null;ws1Data.push([csCell(i+1,f),csCell(pv,f),csCell(cnt,f),csCell((cnt/tot*100).toFixed(1)+'%',f),csCell(hp,f)])});
+
+const ws1=XLSX.utils.aoa_to_sheet(ws1Data);
+ws1['!merges']=[{s:{r:0,c:0},e:{r:0,c:7}}];
+ws1['!cols']=[{wch:22},{wch:16},{wch:12},{wch:10},{wch:12},{wch:12},{wch:12},{wch:12}];
+
+// ====== Sheet 2 & 3: user lists ======
+const HEADERS=['序号','用户手机号','用户分层','高潜得分','浏览课程总数','最高浏览价格（元）','课程所属考试类型','价格偏好等级','广告推广活动','省份','浏览考试类型数','有价格记录数','平均浏览价格（元）','最近浏览课程'];
+const COL_W=[{wch:6},{wch:14},{wch:18},{wch:8},{wch:10},{wch:14},{wch:14},{wch:16},{wch:18},{wch:8},{wch:12},{wch:12},{wch:14},{wch:35}];
+const leftCols=new Set([6,7,8,13]);// 0-indexed cols that should be left-aligned
+
+function buildUserSheet(users){
+  const data=[HEADERS.map(h=>hdr(h))];
+  users.forEach((x,i)=>{const l=TL(x.tier),f=tierFill[l];
+    const vals=[i+1,x.phone,x.tier,x.ts,x.bc,x.mx,x.me,x.pp,x.ch,x.pv,x.ec,x.prc,x.ap,x.rc];
+    data.push(vals.map((v,ci)=>leftCols.has(ci)?csCellL(v,f):csCell(v,f)));
   });
-  h+='</tr></thead><tbody>';
-  const lim=200;
-  G.finalData.slice(0,lim).forEach(rec=>{
-    h+='<tr>';
-    showF.forEach(f=>{
-      const val=rec[f]||'';
-      const hasDun=String(val).includes('、')&&['major','not_match_field','ps_brief'].includes(f);
-      const hasVal=val&&String(val).trim();
-      h+=`<td class="${hasDun?'tm':(hasVal?'tv':'')}" title="${String(val).replace(/"/g,'&quot;')}">${val}</td>`;
-    });
-    h+='</tr>';
-  });
-  if(G.finalData.length>lim)h+=`<tr><td colspan="${showF.length}" style="text-align:center;color:var(--ink-m);padding:10px;font-style:italic;font-size:12px">共${G.finalData.length}行，请下载完整版</td></tr>`;
-  h+='</tbody></table>';
-  document.getElementById('TB').innerHTML=h;
+  const ws=XLSX.utils.aoa_to_sheet(data);
+  ws['!cols']=COL_W;
+  ws['!autofilter']={ref:`A1:N${users.length+1}`};
+  ws['!freeze']={xSplit:0,ySplit:1,topLeftCell:'A2',activePane:'bottomLeft',state:'frozen'};
+  return ws;
 }
 
-// ═══════ 废行明细预览 ═══════
-function renderSkipped(){
-  if(!G.skippedDetails||G.skippedDetails.length===0){document.getElementById('SKP').style.display='none';return;}
-  document.getElementById('SKP').style.display='block';
-  document.getElementById('SKPB').textContent=`▶ 展开过滤废行明细 (${G.skippedDetails.length}条)`;
-  let h='<table><thead><tr><th style="width:80px">Sheet</th><th style="width:50px">行号</th><th style="width:120px">过滤原因</th><th>行数据预览</th></tr></thead><tbody>';
-  G.skippedDetails.forEach(d=>{
-    h+=`<tr><td>${d.sheet}</td><td>${d.row}</td><td style="color:var(--amber);font-weight:600">${d.reason}</td><td style="white-space:normal;max-width:500px;font-size:11px;color:var(--ink-s)">${d.preview||'(空行)'}</td></tr>`;
-  });
-  h+='</tbody></table>';
-  document.getElementById('SKPTB').innerHTML=h;
-}
+const ws2=buildUserSheet(u);
+const highU=u.filter(x=>['S级-战略核心高潜','A级-重点高潜','B级-中度高潜'].includes(x.tier));
+const ws3=buildUserSheet(highU);
 
-// ═══════ 第五步：下载（表头=中文字段名）═══════
-function dl(){
-  const wb=XLSX.utils.book_new();
-  const DL_FIELDS=ALL_FIELDS.filter(f=>f!=='status'&&f!=='unique_key_md5');
-  const headerRow=DL_FIELDS.map(f=>FIRST_CN[f]||f); // 中文字段名
-  const dataRows=G.finalData.map(rec=>DL_FIELDS.map(f=>rec[f]||''));
-  const aoa=[headerRow,...dataRows];
-  const ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=DL_FIELDS.map((f,i)=>{const cn=FIRST_CN[f]||f;let w=Math.max(cn.length*2,6);dataRows.slice(0,30).forEach(r=>{w=Math.max(w,Math.min(String(r[i]||'').length*1.3,40));});return{wch:Math.max(w+2,8)};});
-  XLSX.utils.book_append_sheet(wb,ws,'入库终版');
-  XLSX.writeFile(wb,`${G.fname.replace(/\.[^.]+$/,'')}_入库数据终版.xlsx`);
-}
+const wb=XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb,ws1,'分层汇总');
+XLSX.utils.book_append_sheet(wb,ws2,'全量用户分层名单');
+XLSX.utils.book_append_sheet(wb,ws3,'高潜用户名单(S+A+B)');
+XLSX.writeFile(wb,result.base+'-结果.xlsx');toast('已导出 Excel','ok')}
 
-// ═══════ 下载过滤废行明细 ═══════
-function dlSkipped(){
-  if(!G.skippedDetails||G.skippedDetails.length===0){alert('没有过滤的废行');return;}
-  const wb=XLSX.utils.book_new();
-  const header=['Sheet名','原始行号','过滤原因','行内容预览'];
-  const rows=G.skippedDetails.map(d=>[d.sheet,d.row,d.reason,d.preview]);
-  const aoa=[header,...rows];
-  const ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=[{wch:20},{wch:10},{wch:20},{wch:80}];
-  XLSX.utils.book_append_sheet(wb,ws,'过滤废行明细');
-  XLSX.writeFile(wb,`${G.fname.replace(/\.[^.]+$/,'')}_过滤废行明细.xlsx`);
-}
+function reset(){result=null;Object.values(charts).forEach(c=>c.destroy());charts={};tab='dash';renderUpload();updateGRight()}
 
-// ═══════ INIT ═══════
-document.addEventListener('DOMContentLoaded',()=>{document.getElementById('KMT').value=JSON.stringify(DEFAULT_KEYMAP,null,2);});
+// expose
+renderUpload();
+return{result:null,get res(){return result},exportExcel,reset,setUP(p){uPage=p;showT1Tab('ulist');renderTabs()},setUF(f){uFlt=f;uPage=0;showT1Tab('ulist');renderTabs()},setHP(p){hPage=p;showT1Tab('hlist');renderTabs()},setHF(f){hFlt=f;hPage=0;showT1Tab('hlist');renderTabs()},get result(){return result}};
+})();
+
+/* ================================================================ */
+/*  TOOL 2: 投放数据筛选 (namespaced under T2)                      */
+/* ================================================================ */
+const T2=(function(){
+const SVG_CK='<svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+const SVG_DL='<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+const SVG_FI='<svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+const PROV_LK=['广西','云南','贵州','河北','山西','黑龙江','宁夏','上海','湖北','陕西','青海','安徽','内蒙古','重庆','辽宁','江西','湖南','新疆','吉林','山东'];
+function has(v,k){if(v==null)return false;return String(v).includes(k)}
+function priceLt100(r){const raw=r['课程价格'];if(raw==null||raw===''||raw==='null'||raw==='NULL')return false;const p=Number(raw);return!isNaN(p)&&p<100}
+function td(){const d=new Date();return`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`}
+function prov(r){return r['省份']!=null?String(r['省份']).trim():''}
+function examType(r){return r['考试类型']!=null?String(r['考试类型']).trim():''}
+
+const RULES=[
+{id:1,name:'国考系统班',sfx:'投放数据发推送-国考系统班-上午',tags:[{l:'课程名称含"国考笔面深度系统班"',c:'tc'}],fn:r=>has(r['课程名称'],'国考笔面深度系统班')},
+{id:2,name:'事业单位联考系统班',sfx:'投放数据发推送-事业单位联考系统班-上午',tags:[{l:'课程名称含"联考/招聘考试深度系统班"',c:'tc'}],fn:r=>has(r['课程名称'],'事业单位联考深度系统班')||has(r['课程名称'],'事业单位招聘考试深度系统班')},
+{id:3,name:'事业单位非联考系统班',sfx:'投放数据发推送-事业单位非联考系统班-上午',tags:[{l:'课程名称含"事业单位非联考深度系统班"',c:'tc'}],fn:r=>has(r['课程名称'],'事业单位非联考深度系统班')},
+{id:4,name:'省考非联考用户',sfx:'投放数据发推送-省考非联考用户-上午',tags:[{l:'价格<100',c:'tp'},{l:'考试类型=省考',c:'te'},{l:'指定8省',c:'tv'}],fn:r=>priceLt100(r)&&examType(r)==='省考'&&['广东','四川','江苏','上海','浙江','山东','天津','北京'].includes(prov(r))},
+{id:5,name:'银行招聘用户',sfx:'投放数据发推送-银行招聘用户-上午',tags:[{l:'价格<100',c:'tp'},{l:'考试类型含"银行"',c:'te'}],fn:r=>priceLt100(r)&&has(examType(r),'银行')},
+{id:6,name:'医疗招聘用户',sfx:'投放数据发推送-医疗招聘用户-上午',tags:[{l:'价格<100',c:'tp'},{l:'考试类型含"医疗"',c:'te'}],fn:r=>priceLt100(r)&&has(examType(r),'医疗')},
+{id:7,name:'三支一扶用户',sfx:'投放数据发推送-三支一扶用户-上午',tags:[{l:'价格<100',c:'tp'},{l:'考试类型含"三支一扶"',c:'te'}],fn:r=>priceLt100(r)&&has(examType(r),'三支一扶')},
+{id:8,name:'事业单位联考用户',sfx:'投放数据发推送-事业单位联考用户-上午',tags:[{l:'价格<100',c:'tp'},{l:'考试类型=事业单位综合岗',c:'te'},{l:'联考20省',c:'tv'}],fn:r=>priceLt100(r)&&examType(r)==='事业单位综合岗'&&PROV_LK.includes(prov(r))},
+{id:9,name:'事业单位非联考用户',sfx:'投放数据发推送-事业单位非联考用户-上午',tags:[{l:'价格<100',c:'tp'},{l:'考试类型=事业单位综合岗',c:'te'},{l:'非联考省份',c:'tv'}],fn:r=>priceLt100(r)&&examType(r)==='事业单位综合岗'&&!PROV_LK.includes(prov(r))},
+{id:10,name:'国考用户',sfx:'投放数据发推送-国考用户-上午',tags:[{l:'价格<100',c:'tp'},{l:'考试类型含"国考"',c:'te'}],fn:r=>priceLt100(r)&&has(examType(r),'国考')},
+{id:11,name:'教师招聘用户',sfx:'投放数据发推送-教师招聘用户-上午',tags:[{l:'价格<100',c:'tp'},{l:'考试类型含"教师招聘"',c:'te'}],fn:r=>priceLt100(r)&&has(examType(r),'教师招聘')},
+{id:12,name:'教师资格用户',sfx:'投放数据发推送-教师资格用户-上午',tags:[{l:'考试类型含"教师资格"',c:'te'}],fn:r=>has(examType(r),'教师资格')},
+];
+
+let rawData=null,rSel=new Set(RULES.map(r=>r.id)),results={},fChk=new Set(),colMap={};
+const pg=document.getElementById('t2-page');
+
+function detectColumns(keys){const map={},norm=s=>s.replace(/[\n\r\t\s]/g,'');keys.forEach(k=>{const nk=norm(k);if(!map['课程价格']&&nk.includes('课程价格'))map['课程价格']=k;if(!map['考试类型']&&nk.includes('课程所属考试类型'))map['考试类型']=k;if(!map['手机号']&&nk.includes('用户手机号'))map['手机号']=k;if(!map['课程名称']&&nk.includes('课程名称'))map['课程名称']=k;if(!map['省份']&&nk.includes('省份'))map['省份']=k});return map}
+
+// Build T2 UI
+pg.innerHTML=`
+<div class="upload" id="t2uz"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></div><h3>上传投放数据文件</h3><span>支持 .xlsx / .xls 格式</span><input type="file" id="t2fi" accept=".xlsx,.xls"></div>
+<div class="fbar" id="t2fb"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div><div class="dt"><b id="t2fn"></b><small id="t2fm"></small></div><button class="rm" id="t2rm"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+<div class="debug-info" id="t2dbg"></div>
+<div class="rules-section" id="t2rs"><div class="rules-header" id="t2rh"><div class="left"><h3>筛选规则</h3><span class="badge">12 条</span><span class="sel-info">已选 <strong id="t2sc">12</strong> 条</span></div><div class="chevron"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></div></div><div class="rules-body"><div class="rules-inner"><div class="tb"><button onclick="T2.toggleAll(true)">全选</button><button onclick="T2.toggleAll(false)">取消全选</button></div><div class="rgrid" id="t2rg"></div></div></div></div>
+<div class="action-row"><div class="left"><div class="inf" id="t2inf">已选 <strong>12</strong> 条规则，上传文件后即可开始筛选</div><div class="pw" id="t2pw"><div class="pb" id="t2pb"></div></div></div><button class="btn-run" id="t2run" disabled>开始筛选</button></div>
+<div class="stitle" id="t2rt" style="display:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>筛选结果 · 文件下载</div>
+<div class="results-panel" id="t2rp"><div class="rp-head"><div class="left"><span class="rp-summary">共 <strong id="t2rpt">0</strong> 个文件，已勾选 <strong id="t2rpc">0</strong> 个</span></div><div class="rp-acts"><button class="rbtn-o" onclick="T2.toggleFiles(true)">全选</button><button class="rbtn-o" onclick="T2.toggleFiles(false)">取消全选</button><button class="rbtn-zip" id="t2zdl" disabled onclick="T2.zipDL()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="3"/><line x1="12" y1="2" x2="12" y2="22"/></svg><span id="t2zt">打包下载 ZIP</span></button></div></div><div class="flist" id="t2fl"></div></div>`;
+
+// Wire events
+const uz=document.getElementById('t2uz'),fi=document.getElementById('t2fi');
+uz.addEventListener('click',()=>fi.click());
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('over')});
+uz.addEventListener('dragleave',()=>uz.classList.remove('over'));
+uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('over');if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0])});
+fi.addEventListener('change',e=>{if(e.target.files[0])handleFile(e.target.files[0])});
+document.getElementById('t2rm').addEventListener('click',()=>{rawData=null;fi.value='';colMap={};document.getElementById('t2fb').classList.remove('show');document.getElementById('t2dbg').classList.remove('show');uz.style.display='';results={};fChk.clear();clearRR();hideRP();syncState()});
+document.getElementById('t2rh').addEventListener('click',()=>document.getElementById('t2rs').classList.toggle('open'));
+document.getElementById('t2run').addEventListener('click',runFilter);
+
+// Render rules
+const grid=document.getElementById('t2rg');
+RULES.forEach(rule=>{const d=document.createElement('div');d.className='rc sel';d.dataset.id=rule.id;d.innerHTML=`<div class="ck">${SVG_CK}</div><div class="rb"><div class="rn">RULE ${String(rule.id).padStart(2,'0')}</div><div class="rnm">${rule.name}</div><div class="rtags">${rule.tags.map(t=>`<span class="rtag ${t.c}">${t.l}</span>`).join('')}</div><div class="rres" id="t2rr-${rule.id}"></div></div>`;d.addEventListener('click',()=>{if(rSel.has(rule.id)){rSel.delete(rule.id);d.classList.remove('sel')}else{rSel.add(rule.id);d.classList.add('sel')}syncState()});grid.appendChild(d)});
+
+function syncState(){document.getElementById('t2sc').textContent=rSel.size;document.getElementById('t2run').disabled=!(rawData&&rSel.size>0);document.getElementById('t2inf').innerHTML=rawData?`已选 <strong>${rSel.size}</strong> 条规则`:`已选 <strong>${rSel.size}</strong> 条规则，上传文件后即可开始筛选`}
+
+function handleFile(file){if(!file)return;if(typeof XLSX==='undefined'){toast('依赖库(XLSX)未加载，请检查网络后刷新页面','err');return}const dbg=document.getElementById('t2dbg');dbg.innerHTML='解析中…';dbg.classList.add('show');const reader=new FileReader();reader.onload=e=>{try{const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];const json=XLSX.utils.sheet_to_json(ws,{defval:null,raw:true});if(!json.length){dbg.innerHTML='<span class="fail">✗ 空表</span>';return}const rawKeys=Object.keys(json[0]);colMap=detectColumns(rawKeys);const req=['课程价格','考试类型','手机号','课程名称','省份'],found=req.filter(k=>colMap[k]),missed=req.filter(k=>!colMap[k]);let dh=`<span class="ok">✓</span> 数据行: ${json.length.toLocaleString()} | 列数: ${rawKeys.length}<br><span class="ok">✓</span> 已识别: ${found.map(k=>`<span class="ok">${k}</span>`).join(' / ')}`;if(missed.length)dh+=`<br><span class="warn">⚠ 未识别: ${missed.join(', ')}</span>`;rawData=json.map(row=>{const o={};o['课程价格']=colMap['课程价格']!=null?row[colMap['课程价格']]:null;o['考试类型']=colMap['考试类型']!=null?row[colMap['考试类型']]:null;o['手机号']=colMap['手机号']!=null?row[colMap['手机号']]:null;o['课程名称']=colMap['课程名称']!=null?row[colMap['课程名称']]:null;o['省份']=colMap['省份']!=null?row[colMap['省份']]:null;return o});dbg.innerHTML=dh;uz.style.display='none';document.getElementById('t2fb').classList.add('show');document.getElementById('t2fn').textContent=file.name;document.getElementById('t2fm').textContent=`${rawData.length.toLocaleString()} 行 · ${(file.size/1024).toFixed(0)} KB`;results={};fChk.clear();clearRR();hideRP();syncState();toast('文件解析成功','ok')}catch(err){dbg.innerHTML=`<span class="fail">✗ ${err.message}</span>`;toast('解析出错','err')}};reader.readAsArrayBuffer(file)}
+
+async function runFilter(){if(!rawData||rSel.size===0)return;const btn=document.getElementById('t2run'),pw=document.getElementById('t2pw'),pb=document.getElementById('t2pb');btn.disabled=true;btn.textContent='筛选中…';pw.classList.add('show');pb.style.width='0%';clearRR();results={};fChk.clear();hideRP();const active=RULES.filter(r=>rSel.has(r.id));for(let i=0;i<active.length;i++){const rule=active[i];await new Promise(ok=>setTimeout(ok,30));const phones=new Set();for(let j=0;j<rawData.length;j++){try{if(rule.fn(rawData[j])){const p=rawData[j]['手机号'];if(p!=null&&p!=='')phones.add(String(p))}}catch(e){}}results[rule.id]=[...phones];const el=document.getElementById('t2rr-'+rule.id);el.textContent=`✓ ${phones.size.toLocaleString()} 个手机号`;el.classList.add('show');pb.style.width=`${((i+1)/active.length*100).toFixed(0)}%`}btn.disabled=false;btn.textContent='开始筛选';pw.classList.remove('show');syncState();renderRP();toast(`筛选完成，${active.length} 个文件已就绪`,'ok')}
+
+function clearRR(){document.querySelectorAll('#t2-page .rres').forEach(el=>{el.classList.remove('show');el.textContent=''})}
+function hideRP(){document.getElementById('t2rp').classList.remove('show');document.getElementById('t2rt').style.display='none'}
+function renderRP(){const list=document.getElementById('t2fl'),d=td();list.innerHTML='';fChk.clear();RULES.filter(r=>results[r.id]!=null).forEach(rule=>{fChk.add(rule.id);const phones=results[rule.id],fn=`${d}-${rule.sfx}.csv`;const item=document.createElement('div');item.className='fitem ckd';item.dataset.id=rule.id;item.innerHTML=`<div class="fck">${SVG_CK}</div><div class="ficon">${SVG_FI}</div><div class="finfo"><div class="fname">${fn}</div><div class="fmeta">${phones.length.toLocaleString()} 个手机号</div></div><button class="fdl" title="下载">${SVG_DL}</button>`;item.addEventListener('click',e=>{if(e.target.closest('.fdl'))return;const id=rule.id;if(fChk.has(id)){fChk.delete(id);item.classList.remove('ckd')}else{fChk.add(id);item.classList.add('ckd')}syncRP()});item.querySelector('.fdl').addEventListener('click',e=>{e.stopPropagation();dlOne(rule.id)});list.appendChild(item)});document.getElementById('t2rt').style.display='';document.getElementById('t2rp').classList.add('show');syncRP()}
+function syncRP(){document.getElementById('t2rpt').textContent=Object.keys(results).length;document.getElementById('t2rpc').textContent=fChk.size;document.getElementById('t2zdl').disabled=fChk.size===0}
+
+const CSV_HEADER='phone_id_5007975';
+function makeCsv(id){const rule=RULES.find(r=>r.id===id);if(!rule||!results[rule.id])return null;return{csv:CSV_HEADER+'\n'+results[rule.id].join('\n'),fileName:`${td()}-${rule.sfx}.csv`}}
+function dlOne(id){const res=makeCsv(id);if(!res)return;const blob=new Blob(['\uFEFF'+res.csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=res.fileName;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);toast('已下载: '+RULES.find(r=>r.id===id).name,'ok')}
+async function zipDL(){const ids=[...fChk].sort((a,b)=>a-b);if(!ids.length)return;const btn=document.getElementById('t2zdl'),txt=document.getElementById('t2zt');btn.disabled=true;txt.textContent='打包中…';try{const zip=new JSZip();ids.forEach(id=>{const res=makeCsv(id);if(res)zip.file(res.fileName,'\uFEFF'+res.csv)});const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${td()}-投放数据推送文件.zip`;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);toast(`已下载 ZIP（${ids.length} 个文件）`,'ok')}catch(err){toast('打包失败','err')}finally{btn.disabled=false;txt.textContent='打包下载 ZIP';syncRP()}}
+
+syncState();
+return{toggleAll(v){document.querySelectorAll('#t2-page .rc').forEach(c=>{const id=+c.dataset.id;if(v){rSel.add(id);c.classList.add('sel')}else{rSel.delete(id);c.classList.remove('sel')}});syncState()},toggleFiles(v){document.querySelectorAll('#t2-page .fitem').forEach(item=>{const id=+item.dataset.id;if(v){fChk.add(id);item.classList.add('ckd')}else{fChk.delete(id);item.classList.remove('ckd')}});syncRP()},zipDL};
+})();
 </script>
 </body>
 </html>
