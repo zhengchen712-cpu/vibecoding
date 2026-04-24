@@ -32,4 +32,4 @@
 
 - 纯前端 HTML + CSS + JavaScript
 - 零后端依赖
-- Vercel 部署
+- Vercel 部署 
