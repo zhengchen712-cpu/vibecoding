@@ -72,36 +72,79 @@ def generate_images(script):
         images.append(f"https://picsum.photos/1080/1920?random={i}")
     return images
 
-def generate_draft_json(script, audio_files, image_files):
-    """生成剪映.draft工程文件"""
-    # 简化版draft结构，先输出基本的时间轴
+async def get_audio_duration(text, voice='zh-CN-XiaoxiaoNeural'):
+    """估算音频时长（按每秒3.5个字估算）"""
+    # 中文语速：约3.5字/秒
+    return int(len(text) / 3.5 * 1000)
+
+def generate_draft_json(script, audio_files, image_files, durations):
+    """生成剪映.draft工程文件（精确时间轴）"""
+    total_time = sum(durations)
+    
+    # 计算每段的开始时间
+    start_times = [0] * 5
+    for i in range(1, 5):
+        start_times[i] = start_times[i-1] + durations[i-1]
+    
     draft = {
         "version": "1.0",
-        "title": f"{script[0][:20]}...",
+        "title": f"{script[0][:15]}...",
+        "total_duration": total_time,
+        "structure": [
+            {"name": "引入层", "duration": durations[0]},
+            {"name": "概念层", "duration": durations[1]},
+            {"name": "案例层", "duration": durations[2]},
+            {"name": "映射层", "duration": durations[3]},
+            {"name": "升华层", "duration": durations[4]}
+        ],
         "timeline": {
             "tracks": []
         }
     }
     
-    # 音频轨道
-    audio_track = {"type": "audio", "clips": []}
+    # 音频轨道：5段配音，精确时间对齐
+    audio_track = {
+        "type": "audio",
+        "name": "配音",
+        "clips": []
+    }
     for i, audio in enumerate(audio_files):
         audio_track["clips"].append({
-            "file": audio,
-            "start": i * 3000,  # 每段3秒占位
-            "duration": 3000
+            "file": f"audio/audio_{i}.mp3",
+            "start": start_times[i],
+            "duration": durations[i],
+            "layer": i
         })
     draft["timeline"]["tracks"].append(audio_track)
     
-    # 视频/图片轨道
-    video_track = {"type": "video", "clips": []}
+    # 视频/图片轨道：5张配图，精确时间对齐
+    video_track = {
+        "type": "video",
+        "name": "画面",
+        "clips": []
+    }
     for i, img in enumerate(image_files):
         video_track["clips"].append({
-            "file": img,
-            "start": i * 3000,
-            "duration": 3000
+            "file": f"images/image_{i}.jpg",
+            "start": start_times[i],
+            "duration": durations[i],
+            "layer": i
         })
     draft["timeline"]["tracks"].append(video_track)
+    
+    # 字幕轨道
+    subtitle_track = {
+        "type": "subtitle",
+        "name": "字幕",
+        "clips": []
+    }
+    for i, text in enumerate(script):
+        subtitle_track["clips"].append({
+            "text": text,
+            "start": start_times[i],
+            "duration": durations[i]
+        })
+    draft["timeline"]["tracks"].append(subtitle_track)
     
     return draft
 
@@ -117,41 +160,68 @@ def generate():
     if not topic:
         return {"error": "请输入话题"}, 400
     
-    # 1. 生成文案
-    script = generate_script(topic)
-    
     # 创建临时目录
     with tempfile.TemporaryDirectory() as tmpdir:
-        # 2. 生成TTS语音
-        audio_files = []
-        for i, text in enumerate(script):
-            audio_path = os.path.join(tmpdir, f"audio_{i}.mp3")
-            asyncio.run(generate_tts(text, audio_path))
-            audio_files.append(audio_path)
-        
-        # 3. 生成配图（先用占位图）
-        image_files = generate_images(script)
-        
-        # 4. 生成draft.json
-        draft = generate_draft_json(script, audio_files, image_files)
-        draft_path = os.path.join(tmpdir, "draft.json")
-        with open(draft_path, 'w', encoding='utf-8') as f:
-            json.dump(draft, f, ensure_ascii=False, indent=2)
-        
-        # 5. 保存脚本txt
-        script_path = os.path.join(tmpdir, "script.txt")
-        with open(script_path, 'w', encoding='utf-8') as f:
-            f.write('\n'.join(script))
-        
-        # 6. 打包ZIP
-        zip_path = os.path.join(tmpdir, "video_project.zip")
-        with zipfile.ZipFile(zip_path, 'w') as zf:
-            zf.write(draft_path, "draft.json")
-            zf.write(script_path, "script.txt")
-            for i, audio in enumerate(audio_files):
-                zf.write(audio, f"audio/audio_{i}.mp3")
-        
-        return send_file(zip_path, as_attachment=True, download_name=f"{topic}_视频工程.zip")
+        try:
+            # 1. 生成5层结构文案
+            script = generate_script(topic)
+            
+            # 2. 估算每段音频时长
+            durations = []
+            for text in script:
+                duration = asyncio.run(get_audio_duration(text))
+                durations.append(duration)
+            
+            # 3. 生成TTS语音
+            audio_files = []
+            for i, text in enumerate(script):
+                audio_path = os.path.join(tmpdir, f"audio_{i}.mp3")
+                asyncio.run(generate_tts(text, audio_path))
+                audio_files.append(audio_path)
+            
+            # 4. 生成配图（占位图，后续接AI画图）
+            image_files = generate_images(script)
+            
+            # 5. 生成draft.json工程文件
+            draft = generate_draft_json(script, audio_files, image_files, durations)
+            draft_path = os.path.join(tmpdir, "draft.json")
+            with open(draft_path, 'w', encoding='utf-8') as f:
+                json.dump(draft, f, ensure_ascii=False, indent=2)
+            
+            # 6. 保存脚本说明
+            script_info = [
+                f"话题：{topic}",
+                f"总时长：{sum(durations)//1000}秒",
+                "",
+                "【5层结构文案】",
+                f"1. 引入层 ({durations[0]//1000}秒)：{script[0]}",
+                f"2. 概念层 ({durations[1]//1000}秒)：{script[1]}",
+                f"3. 案例层 ({durations[2]//1000}秒)：{script[2]}",
+                f"4. 映射层 ({durations[3]//1000}秒)：{script[3]}",
+                f"5. 升华层 ({durations[4]//1000}秒)：{script[4]}",
+                "",
+                "【使用说明】",
+                "1. 将ZIP解压到剪映工程目录",
+                "2. 打开剪映导入工程",
+                "3. 调整BGM和画面细节",
+                "4. 导出视频"
+            ]
+            script_path = os.path.join(tmpdir, "README.txt")
+            with open(script_path, 'w', encoding='utf-8') as f:
+                f.write('\n'.join(script_info))
+            
+            # 7. 打包ZIP
+            zip_path = os.path.join(tmpdir, "video_project.zip")
+            with zipfile.ZipFile(zip_path, 'w') as zf:
+                zf.write(draft_path, "draft.json")
+                zf.write(script_path, "README.txt")
+                for i, audio in enumerate(audio_files):
+                    zf.write(audio, f"audio/audio_{i}.mp3")
+            
+            return send_file(zip_path, as_attachment=True, download_name=f"{topic}_视频工程.zip")
+            
+        except Exception as e:
+            return {"error": str(e)}, 500
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
