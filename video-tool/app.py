@@ -51,6 +51,23 @@ async def generate_tts(text, filename):
     communicate = edge_tts.Communicate(text, "zh-CN-XiaoxiaoNeural")
     await communicate.save(filename)
 
+def clean_text_for_tts(text):
+    """清洗Markdown格式符号，适合TTS朗读"""
+    # 移除加粗符号
+    text = text.replace('**', '').replace('__', '')
+    # 移除斜体符号
+    text = text.replace('*', '').replace('_', '')
+    # 移除代码符号
+    text = text.replace('`', '').replace('```', '')
+    # 移除标题符号
+    text = text.replace('#', '')
+    # 移除链接符号
+    import re
+    text = re.sub(r'\[([^\]]+)\]\([^\)]+\)', r'\1', text)  # [text](url) → text
+    # 移除多余空格
+    text = ' '.join(text.split())
+    return text.strip()
+
 def generate_script(topic):
     """生成5段式文案"""
     response = client.chat.completions.create(
@@ -63,7 +80,8 @@ def generate_script(topic):
     )
     content = response.choices[0].message.content.strip()
     lines = [line.strip() for line in content.split('\n') if line.strip()]
-    return lines[:5]  # 确保只返回5段
+    # 清洗每段文案，移除Markdown格式
+    return [clean_text_for_tts(line) for line in lines[:5]]  # 确保只返回5段
 
 def generate_images(script):
     """生成配图"""
