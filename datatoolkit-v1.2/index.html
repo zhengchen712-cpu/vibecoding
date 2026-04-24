@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据工具平台</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg0:#06090f;--bg1:#0d1117;--bg2:#151b28;--bg3:#1a2233;--bg4:#1f2b3f;--bd:#1e2a42;--bd2:#2a3a5c;--t1:#e8ecf4;--t2:#8896b3;--t3:#566380;--accent:#4c6ef5;--accent-g:rgba(76,110,245,.22);--green:#12b886;--green-bg:rgba(18,184,134,.1);--amber:#fab005;--amber-bg:rgba(250,176,5,.08);--red:#ff6b6b;--purple:#845ef7;--purple-bg:rgba(132,94,247,.1);--blue:#339af0;--blue-bg:rgba(51,154,240,.1);--teal:#20c997;--teal-bg:rgba(32,201,151,.1);--r:10px;--r-lg:14px;--font-d:'Plus Jakarta Sans','Noto Sans SC',sans-serif;--font-b:'Noto Sans SC','Plus Jakarta Sans',sans-serif;--font-m:'JetBrains Mono',monospace}
+*{margin:0;padding:0;box-sizing:border-box}html{font-size:14px;scroll-behavior:smooth}
+body{font-family:var(--font-b);background:var(--bg0);color:var(--t1);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 50% at 15% 8%,rgba(76,110,245,.06) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 85% 92%,rgba(132,94,247,.04) 0%,transparent 60%)}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
+/* === GLOBAL HEADER === */
+.g-header{position:sticky;top:0;z-index:100;background:rgba(6,9,15,.88);backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid var(--bd);padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.g-brand{display:flex;align-items:center;gap:12px;cursor:pointer}
+.g-logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#4c6ef5,#845ef7);display:flex;align-items:center;justify-content:center;box-shadow:0 0 20px rgba(76,110,245,.25)}
+.g-logo svg{color:#fff}
+.g-title{font-family:var(--font-d);font-size:16px;font-weight:800;letter-spacing:-.3px}
+.g-sub{font-size:10px;color:var(--t3);letter-spacing:.5px;margin-top:1px}
+.g-nav{display:flex;gap:3px}
+.g-nav-btn{padding:6px 16px;border-radius:7px;border:none;font-family:var(--font-b);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;background:transparent;color:var(--t3);display:inline-flex;align-items:center;gap:5px}
+.g-nav-btn:hover{background:var(--bg3);color:var(--t2)}
+.g-nav-btn.active{background:var(--accent);color:#fff;box-shadow:0 0 14px var(--accent-g)}
+.g-nav-btn svg{opacity:.6;width:14px;height:14px}.g-nav-btn.active svg{opacity:1}
+.g-right{display:flex;gap:6px}
+/* === PAGES === */
+.page{display:none;position:relative;z-index:1}.page.show{display:block}
+/* ============================================ */
+/* HOME PAGE                                     */
+/* ============================================ */
+.home{max-width:900px;margin:0 auto;padding:80px 24px}
+.home-title{text-align:center;margin-bottom:56px}
+.home-title h1{font-family:var(--font-d);font-size:36px;font-weight:800;letter-spacing:-.5px;background:linear-gradient(135deg,#e8ecf4 30%,#8896b3);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.home-title p{color:var(--t2);font-size:14px;margin-top:10px;font-weight:300}
+.home-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+@media(max-width:700px){.home-grid{grid-template-columns:1fr}}
+.home-card{background:var(--bg1);border:1px solid var(--bd);border-radius:16px;padding:36px 32px;cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+.home-card::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .3s}
+.home-card:hover{border-color:var(--bd2);transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.home-card:hover::before{opacity:1}
+.home-card.card-sj::before{background:radial-gradient(ellipse at 30% 20%,rgba(76,110,245,.08),transparent 70%)}
+.home-card.card-tf::before{background:radial-gradient(ellipse at 30% 20%,rgba(18,184,134,.08),transparent 70%)}
+.home-card.card-t3::before{background:radial-gradient(ellipse at 30% 20%,rgba(132,94,247,.08),transparent 70%)}
+.home-card-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;position:relative}
+.card-sj .home-card-icon{background:rgba(76,110,245,.1)}.card-sj .home-card-icon svg{color:var(--accent)}
+.card-tf .home-card-icon{background:var(--green-bg)}.card-tf .home-card-icon svg{color:var(--green)}
+.card-t3 .home-card-icon{background:var(--purple-bg)}.card-t3 .home-card-icon svg{color:var(--purple)}
+.home-card h2{font-family:var(--font-d);font-size:20px;font-weight:800;margin-bottom:8px;position:relative}
+.home-card p{color:var(--t2);font-size:13px;line-height:1.7;position:relative}
+.home-card .tag-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px;position:relative}
+.home-card .tag{font-size:10px;padding:3px 10px;border-radius:20px;font-weight:500}
+.card-sj .tag{background:var(--accent-g);color:var(--accent)}
+.card-tf .tag{background:var(--green-bg);color:var(--green)}
+.card-t3 .tag{background:var(--purple-bg);color:var(--purple)}
+.home-card .arrow{position:absolute;right:28px;bottom:28px;width:36px;height:36px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;transition:all .2s}
+.home-card:hover .arrow{background:var(--bg4);transform:translateX(3px)}
+.home-card .arrow svg{color:var(--t2);width:18px;height:18px}
+/* ============================================ */
+/* TOOL 1: 商机分析                              */
+/* ============================================ */
+#t1-page{max-width:1280px;margin:0 auto;padding:24px 28px}
+/* reuse existing styles scoped to #t1 */
+#t1-page .stat-row{display:flex;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+#t1-page .stat-card{flex:1 1 190px;min-width:170px;padding:20px 22px;background:var(--bg1);border:1px solid var(--bd);border-radius:var(--r);transition:all .2s;position:relative;overflow:hidden}
+#t1-page .stat-card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent);opacity:0;transition:opacity .2s}
+#t1-page .stat-card:hover{border-color:var(--bd2);transform:translateY(-2px)}
+#t1-page .stat-card:hover::after{opacity:1}
+#t1-page .stat-label{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:6px}
+#t1-page .stat-value{font-family:var(--font-d);font-size:28px;font-weight:800;letter-spacing:-1px}
+#t1-page .stat-sub{font-size:11px;color:var(--t3);margin-top:3px}
+#t1-page .stat-card.ac-r::after{background:var(--red)}
+#t1-page .stat-card.ac-r .stat-value{color:var(--red)}
+#t1-page .stat-card.ac-b::after{background:var(--accent)}
+#t1-page .stat-card.ac-b .stat-value{color:var(--accent)}
+#t1-page .cards-row{display:grid;gap:14px;margin-bottom:20px}
+#t1-page .c2{grid-template-columns:320px 1fr}
+#t1-page .c2eq{grid-template-columns:1fr 1fr}
+@media(max-width:900px){#t1-page .c2,#t1-page .c2eq{grid-template-columns:1fr}}
+#t1-page .card{background:var(--bg1);border:1px solid var(--bd);border-radius:var(--r);padding:20px;transition:border-color .2s}
+#t1-page .card:hover{border-color:var(--bd2)}
+#t1-page .card-title{font-family:var(--font-d);font-size:13px;font-weight:700;margin-bottom:12px}
+/* tables (shared) */
+.tbl-wrap{overflow-x:auto}
+.tbl-wrap table{width:100%;border-collapse:collapse;font-size:12px}
+.tbl-wrap thead th{padding:9px 12px;background:var(--bg3);color:var(--t2);font-weight:600;text-align:center;white-space:nowrap;border-bottom:1px solid var(--bd2);position:sticky;top:0;z-index:1}
+.tbl-wrap tbody td{padding:7px 12px;text-align:center;border-bottom:1px solid var(--bd);transition:background .1s}
+.tbl-wrap tbody tr:hover td{background:var(--bg3)}
+.tier-badge{display:inline-flex;align-items:center;justify-content:center;padding:2px 10px;border-radius:20px;font-weight:700;font-size:11px;letter-spacing:.5px}
+.tier-S{background:rgba(239,68,68,.1);color:#ef4444;border:1px solid rgba(239,68,68,.25)}
+.tier-A{background:rgba(249,115,22,.1);color:#f97316;border:1px solid rgba(249,115,22,.25)}
+.tier-B{background:rgba(234,179,8,.1);color:#eab308;border:1px solid rgba(234,179,8,.25)}
+.tier-C{background:rgba(59,130,246,.1);color:#3b82f6;border:1px solid rgba(59,130,246,.25)}
+.tier-D{background:rgba(107,114,128,.1);color:#6b7280;border:1px solid rgba(107,114,128,.25)}
+.tr-S td{background:rgba(239,68,68,.05)}.tr-A td{background:rgba(249,115,22,.05)}.tr-B td{background:rgba(234,179,8,.05)}.tr-C td{background:rgba(59,130,246,.05)}.tr-D td{background:rgba(107,114,128,.05)}
+.tr-total td{background:var(--bg3);font-weight:700}
+/* filters / pagination */
+.filters{display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap}
+.fbtn{padding:4px 12px;border-radius:20px;border:1px solid var(--bd);background:transparent;color:var(--t3);font-size:11px;font-weight:600;font-family:var(--font-b);cursor:pointer;transition:all .15s}
+.fbtn:hover{border-color:var(--t3);color:var(--t2)}.fbtn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.pager{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:12px}
+.pg-btn{padding:4px 12px;border-radius:6px;border:1px solid var(--bd);background:var(--bg3);color:var(--t2);font-size:11px;font-family:var(--font-b);cursor:pointer;transition:all .15s}
+.pg-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}.pg-btn:disabled{opacity:.3;cursor:default}
+.pg-info{font-size:11px;color:var(--t3)}
+/* T1 upload */
+#t1-page .t1-upload{max-width:640px;margin:60px auto 0}
+#t1-page .t1-uzone{border:2px dashed var(--bd);border-radius:16px;padding:56px 36px;text-align:center;background:var(--bg1);cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+#t1-page .t1-uzone::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,var(--accent-g),transparent 70%);opacity:0;transition:opacity .3s}
+#t1-page .t1-uzone:hover,#t1-page .t1-uzone.dragover{border-color:var(--accent);background:var(--bg2)}
+#t1-page .t1-uzone:hover::before,#t1-page .t1-uzone.dragover::before{opacity:1}
+#t1-page .t1-uzone .uico{margin-bottom:16px;position:relative;display:flex;justify-content:center}
+#t1-page .t1-uzone .uico svg{color:var(--accent)}
+#t1-page .t1-uzone h3{font-size:18px;font-weight:700;position:relative}
+#t1-page .t1-uzone p{color:var(--t2);font-size:13px;position:relative;margin-top:6px}
+#t1-page .t1-uzone small{color:var(--t3);font-size:11px;position:relative;margin-top:10px;display:block}
+#t1-page .t1-rules{margin-top:24px;padding:20px;border-radius:12px;background:var(--bg1);border:1px solid var(--bd)}
+#t1-page .t1-rules h4{font-size:13px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+#t1-page .t1-rules h4 svg{color:var(--accent)}
+#t1-page .t1-rules-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){#t1-page .t1-rules-grid{grid-template-columns:1fr}}
+#t1-page .t1-ri{padding:12px;border-radius:7px;background:var(--bg3)}
+#t1-page .t1-ri strong{color:var(--accent);font-size:12px}
+#t1-page .t1-ri p{color:var(--t3);font-size:11px;margin-top:3px;line-height:1.5}
+#t1-page .file-bar{display:flex;align-items:center;gap:8px;margin-bottom:18px;font-size:12px;color:var(--t3)}
+#t1-page .file-bar svg{flex-shrink:0;color:var(--t3)}
+#t1-page .file-bar .fn{color:var(--t2);font-weight:600}
+/* T1 action buttons */
+.t1-btn{padding:6px 16px;border-radius:7px;border:1px solid var(--bd);font-family:var(--font-b);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;background:var(--bg3);color:var(--t2);display:inline-flex;align-items:center;gap:5px}
+.t1-btn:hover{border-color:var(--t3);color:var(--t1)}
+.t1-btn-p{background:var(--green);border-color:var(--green);color:#fff}
+.t1-btn-p:hover{background:#0ca678;box-shadow:0 0 14px rgba(18,184,134,.3)}
+/* ============================================ */
+/* TOOL 2: 投放数据筛选 (scoped under #t2-page) */
+/* ============================================ */
+#t2-page{max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+#t2-page .upload{border:2px dashed var(--bd);border-radius:var(--r-lg);padding:48px 28px;text-align:center;cursor:pointer;transition:.3s;background:var(--bg1);position:relative;overflow:hidden}
+#t2-page .upload::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,var(--green-bg),transparent 70%);opacity:0;transition:opacity .3s}
+#t2-page .upload:hover,#t2-page .upload.over{border-color:var(--green);background:var(--bg2)}
+#t2-page .upload:hover::before,#t2-page .upload.over::before{opacity:1}
+#t2-page .upload .ico{width:52px;height:52px;margin:0 auto 14px;border-radius:13px;background:var(--green-bg);display:flex;align-items:center;position:relative;z-index:1}
+#t2-page .upload .ico svg{width:26px;height:26px;stroke:var(--green)}
+#t2-page .upload h3{font-size:15px;font-weight:500;position:relative;z-index:1}
+#t2-page .upload span{color:var(--t2);font-size:12px;position:relative;z-index:1}
+#t2-page .upload input{display:none}
+#t2-page .fbar{display:none;align-items:center;gap:12px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);padding:12px 18px;margin-top:14px}
+#t2-page .fbar.show{display:flex}
+#t2-page .fbar .ic{width:38px;height:38px;border-radius:9px;background:var(--green-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#t2-page .fbar .ic svg{width:18px;height:18px;stroke:var(--green)}
+#t2-page .fbar .dt{flex:1;min-width:0}
+#t2-page .fbar .dt b{font-size:13px;font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#t2-page .fbar .dt small{font-size:11px;color:var(--t2)}
+#t2-page .fbar .rm{width:30px;height:30px;border-radius:7px;border:none;background:rgba(255,107,107,.08);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.2s}
+#t2-page .fbar .rm:hover{background:rgba(255,107,107,.18)}
+#t2-page .fbar .rm svg{width:14px;height:14px;stroke:var(--red)}
+#t2-page .debug-info{margin-top:10px;padding:10px 14px;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;font-size:11px;color:var(--t3);font-family:var(--font-m);display:none;line-height:1.6}
+#t2-page .debug-info.show{display:block}
+#t2-page .debug-info .ok{color:var(--green)}
+#t2-page .debug-info .warn{color:var(--amber)}
+#t2-page .debug-info .fail{color:var(--red)}
+#t2-page .rules-section{margin-top:28px;border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--bg1);overflow:hidden}
+#t2-page .rules-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;cursor:pointer;user-select:none;transition:.2s}
+#t2-page .rules-header:hover{background:var(--bg2)}
+#t2-page .rules-header .left{display:flex;align-items:center;gap:10px}
+#t2-page .rules-header .left h3{font-size:13px;font-weight:600}
+#t2-page .rules-header .badge{font-family:var(--font-m);font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px;background:var(--green-bg);color:var(--green)}
+#t2-page .rules-header .sel-info{font-size:11px;color:var(--t2)}
+#t2-page .rules-header .sel-info strong{color:var(--green)}
+#t2-page .rules-header .chevron{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:var(--bg3)}
+#t2-page .rules-header .chevron svg{width:15px;height:15px;stroke:var(--t2);transition:transform .3s ease}
+#t2-page .rules-section.open .rules-header .chevron svg{transform:rotate(180deg)}
+#t2-page .rules-body{max-height:0;overflow:hidden;transition:max-height .4s ease}
+#t2-page .rules-section.open .rules-body{max-height:2000px}
+#t2-page .rules-inner{padding:0 18px 18px}
+#t2-page .tb{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+#t2-page .tb button{font-family:inherit;font-size:10px;padding:4px 11px;border-radius:5px;border:1px solid var(--bd);background:var(--bg2);color:var(--t2);cursor:pointer;transition:.2s}
+#t2-page .tb button:hover{border-color:var(--green);color:var(--t1)}
+#t2-page .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:700px){#t2-page .rgrid{grid-template-columns:1fr}}
+#t2-page .rc{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);padding:11px 12px;display:flex;align-items:flex-start;gap:10px;cursor:pointer;user-select:none}
+#t2-page .rc:hover{background:var(--bg3);border-color:var(--bd2)}
+#t2-page .rc.sel{border-color:var(--green);background:rgba(18,184,134,.03)}
+#t2-page .ck{width:16px;height:16px;border-radius:4px;flex-shrink:0;border:2px solid var(--bd);margin-top:1px;display:flex;align-items:center;justify-content:center;transition:.2s}
+#t2-page .rc.sel .ck{background:var(--green);border-color:var(--green)}
+#t2-page .ck svg{width:10px;height:10px;stroke:#fff;opacity:0;transition:.15s}
+#t2-page .rc.sel .ck svg{opacity:1}
+#t2-page .rb{flex:1;min-width:0}
+#t2-page .rn{font-family:var(--font-m);font-size:9px;color:var(--t3);margin-bottom:2px}
+#t2-page .rnm{font-size:11.5px;font-weight:500;line-height:1.4}
+#t2-page .rtags{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+#t2-page .rtag{font-size:9px;padding:2px 6px;border-radius:4px;font-weight:500;white-space:nowrap}
+.tc{color:var(--purple);background:var(--purple-bg)}.tp{color:var(--blue);background:var(--blue-bg)}.te{color:var(--amber);background:var(--amber-bg)}.tv{color:var(--teal);background:var(--teal-bg)}
+#t2-page .rres{font-family:var(--font-m);font-size:10px;color:var(--green);margin-top:4px;display:none}
+#t2-page .rres.show{display:block}
+#t2-page .action-row{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding:14px 20px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r-lg);flex-wrap:wrap;gap:10px}
+#t2-page .action-row .left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#t2-page .action-row .inf{font-size:12px;color:var(--t2)}
+#t2-page .action-row .inf strong{color:var(--t1)}
+#t2-page .pw{width:160px;height:4px;border-radius:2px;background:var(--bg3);overflow:hidden;display:none}
+#t2-page .pw.show{display:block}
+#t2-page .pb{height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,var(--green),var(--teal));transition:width .3s}
+#t2-page .btn-run{font-family:inherit;padding:9px 28px;border-radius:7px;border:none;background:var(--green);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:.2s}
+#t2-page .btn-run:hover{background:#0ca678;box-shadow:0 0 16px var(--green-bg)}
+#t2-page .btn-run:disabled{opacity:.4;cursor:not-allowed}
+#t2-page .btn-run:disabled:hover{box-shadow:none}
+#t2-page .stitle{display:flex;align-items:center;gap:8px;margin:32px 0 12px;font-size:13px;font-weight:600;color:var(--t2)}
+#t2-page .stitle::after{content:'';flex:1;height:1px;background:var(--bd)}
+#t2-page .results-panel{display:none}
+#t2-page .results-panel.show{display:block}
+#t2-page .rp-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;padding:12px 16px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r)}
+#t2-page .rp-summary{font-size:12px;color:var(--t2)}
+#t2-page .rp-summary strong{color:var(--green);font-family:var(--font-m)}
+#t2-page .rp-acts{display:flex;gap:6px;flex-wrap:wrap}
+#t2-page .rp-acts button{font-family:inherit;font-size:10px;padding:5px 12px;border-radius:5px;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:4px}
+.rbtn-o{border:1px solid var(--bd);background:var(--bg3);color:var(--t2)}.rbtn-o:hover{border-color:var(--bd2);color:var(--t1)}
+.rbtn-zip{border:1px solid var(--green);background:var(--green-bg);color:var(--green);font-weight:600}.rbtn-zip:hover{background:rgba(18,184,134,.18)}.rbtn-zip:disabled{opacity:.4;cursor:not-allowed}
+.rbtn-zip svg{width:13px;height:13px;stroke:currentColor}
+#t2-page .flist{display:flex;flex-direction:column;gap:5px}
+#t2-page .fitem{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);transition:.2s;cursor:pointer;user-select:none}
+#t2-page .fitem:hover{background:var(--bg3);border-color:var(--bd2)}
+#t2-page .fitem.ckd{border-color:rgba(18,184,134,.35);background:rgba(18,184,134,.03)}
+#t2-page .fitem .fck{width:16px;height:16px;border-radius:4px;flex-shrink:0;border:2px solid var(--bd);display:flex;align-items:center;justify-content:center;transition:.2s}
+#t2-page .fitem.ckd .fck{background:var(--green);border-color:var(--green)}
+#t2-page .fitem .fck svg{width:10px;height:10px;stroke:#fff;opacity:0;transition:.15s}
+#t2-page .fitem.ckd .fck svg{opacity:1}
+#t2-page .fitem .ficon{width:32px;height:32px;border-radius:7px;background:rgba(32,201,151,.08);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#t2-page .fitem .ficon svg{width:16px;height:16px;stroke:var(--green)}
+#t2-page .fitem .finfo{flex:1;min-width:0}
+#t2-page .fitem .fname{font-size:11.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#t2-page .fitem .fmeta{font-size:10px;color:var(--t2);margin-top:1px;font-family:var(--font-m)}
+#t2-page .fitem .fdl{width:30px;height:30px;border-radius:7px;border:1px solid var(--bd);background:var(--bg3);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.2s}
+#t2-page .fitem .fdl:hover{border-color:var(--accent);background:var(--bg4)}
+#t2-page .fitem .fdl svg{width:14px;height:14px;stroke:var(--accent)}
+/* ============================================ */
+/* TOOL 3: 商机数据处理 (我们的新工具)              */
+/* ============================================ */
+#t3-page{max-width:800px;margin:0 auto;padding:40px 20px}
+#t3-page .card{background:var(--bg1);padding:40px;border-radius:12px;border:1px solid var(--bd);box-shadow:0 8px 32px rgba(0,0,0,0.3)}
+#t3-page h1{color:var(--accent);margin-bottom:10px;font-size:28px;text-align:center;letter-spacing:1px}
+#t3-page .subtitle{color:var(--t2);text-align:center;margin-bottom:30px;font-size:14px}
+#t3-page .btn{display:block;width:100%;padding:16px;border:none;border-radius:8px;font-size:16px;cursor:pointer;margin:15px 0;transition:all .2s ease;font-weight:500}
+#t3-page .btn-upload{background:var(--accent);color:#fff}
+#t3-page .btn-upload:hover{background:#3b5bdb;box-shadow:0 0 15px var(--accent-g)}
+#t3-page .btn-download{background:var(--green);color:#fff;display:none}
+#t3-page .btn-download:hover{background:#0ca678;box-shadow:0 0 15px var(--green-bg)}
+#t3-page .log{background:var(--bg2);padding:20px;border-radius:8px;margin-top:20px;min-height:120px;white-space:pre-wrap;font-size:13px;color:var(--t1);line-height:1.6;border:1px solid var(--bd);font-family:var(--font-m)}
+#t3-page #fileInput{display:none}
+#t3-page .features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:25px 0}
+#t3-page .feature-item{background:var(--bg2);padding:12px;border-radius:6px;text-align:center;font-size:12px;color:var(--accent);border:1px solid var(--bd)}
+#t3-page .progress-bar{width:100%;height:6px;background:var(--bg3);border-radius:3px;margin:10px 0;overflow:hidden;display:none}
+#t3-page .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));width:0%;transition:width .3s ease}
+#t3-page .tip{text-align:center;color:var(--t3);font-size:12px;margin-top:20px}
+#t3-page .mode-panel{margin:20px 0;padding:15px;background:var(--bg2);border-radius:8px;border:1px solid var(--bd)}
+#t3-page .mode-panel p{margin-bottom:10px;font-size:14px;color:var(--t1)}
+#t3-page .mode-panel label{margin-right:20px;cursor:pointer;color:var(--t2)}
+#t3-page input[type="radio"]{accent-color:var(--accent)}
+#t3-page .config-panel-wrap{margin:15px 0}
+#t3-page .toggle-config{background:var(--bg2);border:1px solid var(--accent);color:var(--accent);padding:8px 16px;border-radius:6px;cursor:pointer;font-size:14px}
+#t3-page .config-panel{display:none;margin-top:10px;padding:15px;background:var(--bg2);border-radius:8px;border:1px solid var(--bd)}
+#t3-page .config-panel p{font-size:13px;color:var(--t2);margin-bottom:10px}
+#t3-page .config-panel textarea{width:100%;height:180px;padding:10px;border:1px solid var(--bd2);border-radius:6px;font-size:13px;resize:vertical;background:var(--bg3);color:var(--t1)}
+#t3-page .config-panel textarea::placeholder{color:var(--t3)}
+#t3-page .config-buttons{margin-top:10px;display:flex;gap:10px}
+#t3-page .config-btn{background:var(--bg3);border:1px solid var(--bd2);color:var(--accent);padding:6px 12px;border-radius:4px;cursor:pointer;font-size:12px}
+#t3-page .config-btn:hover{border-color:var(--accent)}
+/* Toast */
+.toast{position:fixed;top:16px;right:16px;z-index:200;padding:10px 16px;border-radius:7px;font-size:11px;font-weight:500;transform:translateX(130%);transition:.35s;pointer-events:none}
+.toast.ok{background:var(--green);color:#fff}.toast.err{background:var(--red);color:#fff}.toast.info{background:var(--accent);color:#fff}
+.toast.show{transform:translateX(0)}
+/* Loading overlay */
+.loading-overlay{position:fixed;inset:0;z-index:200;background:rgba(6,9,15,.9);backdrop-filter:blur(8px);display:none;flex-direction:column;align-items:center;justify-content:center}
+.loading-overlay.show{display:flex}
+.spinner{width:44px;height:44px;border:3px solid var(--bd);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{margin-top:16px;color:var(--t2);font-size:14px;font-weight:600}
+.hidden{display:none!important}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<!-- GLOBAL HEADER -->
+<div class="g-header">
+  <div class="g-brand" onclick="goHome()">
+    <div class="g-logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg></div>
+    <div><div class="g-title">数据工具平台</div><div class="g-sub">DATA TOOLKIT</div></div>
+  </div>
+  <div class="g-nav" id="gNav">
+    <button class="g-nav-btn active" data-p="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>首页</button>
+    <button class="g-nav-btn" data-p="t1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="M7 16l4-8 4 4 4-6" /></svg>商机分析</button>
+    <button class="g-nav-btn" data-p="t2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" /></svg>投放筛选</button>
+    <button class="g-nav-btn" data-p="t3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.325 4.317c.426-1.756 2.597-1.756 3.023 0a2.434 2.434 0 002.016 1.49h.001a2.434 2.434 0 002.017-1.49c.426-1.756 2.596-1.756 3.024 0a2.434 2.434 0 002.016 1.49h.001a2.434 2.434 0 002.017-1.49c.426-1.756 2.596-1.756 3.024 0a2.434 2.434 0 002.016 1.49h.001a2.434 2.434 0 002.017-1.49c.426-1.756 2.597-1.756 3.023-1.756s2.597 0 3.024 1.756a2.434 2.434 0 002.017 1.49h.001a2.434 2.434 0 002.016 1.49c.426 1.756 2.597 1.756 3.024 1.756s2.596 0 3.023-1.756a2.434 2.434 0 002.016-1.49h.001a2.434 2.434 0 002.017-1.49c.426-1.756 2.597-1.756 3.024-1.756s2.597 0 3.023 1.756a2.434 2.434 0 002.016 1.49h.001a2.434 2.434 0 002.017 1.49c.426 1.756 2.597 1.756 3.024 1.756" /></svg>数据处理</button>
+  </div>
+  <div class="g-right" id="gRight"></div>
+</div>
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingOverlay"><div class="spinner"></div><div class="loading-text">正在分析数据...</div></div>
+<!-- HOME PAGE -->
+<div class="page show" id="page-home">
+<div class="home">
+  <div class="home-title"><h1>数据工具平台</h1><p>选择下方工具开始使用，上传数据即出结果</p></div>
+  <div class="home-grid">
+    <div class="home-card card-sj" onclick="goPage('t1')">
+      <div class="home-card-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="M7 16l4-8 4 4 4-6" /></svg></div>
+      <h2>商机分析</h2>
+      <p>上传用户行为数据，自动完成4维度评分、5层分层、跟进策略输出，生成可视化报表及Excel文件。</p>
+      <div class="tag-row"><span class="tag">智能评分</span><span class="tag">自动分层</span><span class="tag">图表可视化</span><span class="tag">导出Excel</span></div>
+      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg></div>
+    </div>
+    <div class="home-card card-tf" onclick="goPage('t2')">
+      <div class="home-card-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" /></svg></div>
+      <h2>投放数据筛选</h2>
+      <p>按12条预设规则批量筛选手机号，支持按考试类型、价格、省份、课程名称组合条件，一键打包导出CSV。</p>
+      <div class="tag-row"><span class="tag">12条规则</span><span class="tag">批量筛选</span><span class="tag">ZIP打包</span><span class="tag">推送就绪</span></div>
+      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg></div>
+    </div>
+    <div class="home-card card-t3" onclick="goPage('t3')">
+      <div class="home-card-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.325 4.317c.426-1.756 2.597-1.756 3.023 0a2.434 2.434 0 002.016 1.49h.001a2.434 2.434 0 002.017-1.49c.426-1.756 2.596-1.756 3.024 0a2.434 2.434 0 002.016 1.49h.001a2.434 2.434 0 002.017-1.49c.426-1.756 2.597-1.756 3.023-1.756s2.597 0 3.024 1.756a2.434 2.434 0 002.016 1.49h.001a2.434 2.434 0 002.017-1.49c.426 1.756 2.597 1.756 3.024 1.756" /></svg></div>
+      <h2>商机数据处理</h2>
+      <p>原始商机数据自动清洗、格式转换、价格更新，支持日期过滤、自定义价格配置，自动复查数据正确性。</p>
+      <div class="tag-row"><span class="tag">自动清洗</span><span class="tag">日期过滤</span><span class="tag">自定义价格</span><span class="tag">自动复查</span></div>
+      <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6" /></svg></div>
+    </div>
+  </div>
+</div>
+</div>
+<!-- T1: 商机分析 -->
+<div class="page" id="page-t1"><div id="t1-page"></div></div>
+<!-- T2: 投放数据筛选 -->
+<div class="page" id="page-t2"><div id="t2-page"></div></div>
+<!-- T3: 商机数据处理 -->
+<div class="page" id="page-t3">
+  <div id="t3-page">
+    <div class="card">
+      <h1>商机数据处理</h1>
+      <p class="subtitle">原始数据自动清洗转换，一键生成标准格式</p>
+      
+      <div class="features">
+        <div class="feature-item">✅ 自动清理空行</div>
+        <div class="feature-item">✅ 格式自动转换</div>
+        <div class="feature-item">✅ 列顺序调整</div>
+        <div class="feature-item">✅ 价格智能匹配</div>
+        <div class="feature-item">✅ 本地安全处理</div>
+        <div class="feature-item">✅ 自动命名文件</div>
+      </div>
+      
+      <div class="mode-panel">
+        <p style="margin-bottom: 10px; font-size: 14px; color: #eee;">选择处理模式：</p>
+        <label style="margin-right: 20px; cursor: pointer; color: #aaa;">
+          <input type="radio" name="t3_processMode" value="standard" checked> 标准处理（原9步）
+        </label>
+        <label style="cursor: pointer; color: #aaa;">
+          <input type="radio" name="t3_processMode" value="dateFilter"> 带日期过滤处理（新增T-1/T-3/T-7/T-14/T-30过滤）
+        </label>
+      </div>
+      
+      <div class="config-panel-wrap">
+        <button id="t3_toggleConfig" class="toggle-config">
+          ⚙️ 展开自定义课程价格配置
+        </button>
+        <div id="t3_configPanel" class="config-panel">
+          <p>
+            在这里配置课程名称和价格的对应关系，一行一个，格式：课程名称 价格（空格分隔）<br>
+            留空则使用默认的36个课程价格配置
+          </p>
+          <textarea id="t3_priceConfig" placeholder="比如：
+2026年全国事业单位联考深度系统班 580
+国考省考事考省心畅学计划 3980
+..."></textarea>
+          <div class="config-buttons">
+            <button id="t3_loadDefault" class="config-btn">加载默认配置</button>
+            <button id="t3_clearConfig" class="config-btn">清空配置</button>
+          </div>
+        </div>
+      </div>
+      
+      <label class="btn btn-upload" for="t3_fileInput">📁 选择要处理的 Excel 文件</label>
+      <input type="file" id="t3_fileInput" accept=".xlsx,.xls">
+      
+      <div class="progress-bar" id="t3_progressBar">
+        <div class="progress-fill" id="t3_progressFill"></div>
+      </div>
+      
+      <div class="log" id="t3_log"></div>
+      
+      <button class="btn btn-download" id="t3_downloadBtn" style="display: none;">⬇️ 下载处理后的文件</button>
+      
+      <p class="tip">所有数据均在本地处理，不会上传，保障隐私安全</p>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* =============== NAVIGATION =============== */
+let curPage='home';
+function goPage(p){
+  curPage=p;
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('show'));
+  document.getElementById('page-'+p).classList.add('show');
+  document.querySelectorAll('.g-nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.p===p));
+  updateGRight();
+  window.scrollTo(0,0);
+}
+function goHome(){goPage('home')}
+document.querySelectorAll('.g-nav-btn').forEach(b=>b.addEventListener('click',()=>goPage(b.dataset.p)));
+function updateGRight(){
+  const el=document.getElementById('gRight');
+  if(curPage==='t1'&&T1.result){
+    el.innerHTML=`<button class="t1-btn t1-btn-p" onclick="T1.exportExcel()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>导出 Excel</button><button class="t1-btn" onclick="T1.reset()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></svg>重新上传</button>`;
+  } else el.innerHTML='';
+}
+function toast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type} show`;clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('show'),3500)}
+/* ================================================================ */
+/*  TOOL 1: 商机分析 (namespaced under T1)                          */
+/* ================================================================ */
+const T1=(function(){
+const HOT_EXAMS=new Set(['国考','省考','事业单位综合岗','教师资格证','教师招聘']);
+const HIGH_CH=new Set(['OPPO商城推广','小米应用商城投放4','苹果应用商城投放测试','huawei_promotion']);
+const TIERS=['S级-战略核心高潜','A级-重点高潜','B级-中度高潜','C级-潜力培育','D级-低潜用户'];
+const TC={S:{min:85,c:'#ef4444',pr:'最高',tm:'24小时内',rt:'≥45%'},A:{min:70,c:'#f97316',pr:'高',tm:'48小时内',rt:'30%-45%'},B:{min:55,c:'#eab308',pr:'中',tm:'72小时内',rt:'15%-30%'},C:{min:40,c:'#3b82f6',pr:'低',tm:'1周内',rt:'5%-15%'},D:{min:0,c:'#6b7280',pr:'按需',tm:'按需跟进',rt:'<5%'}};
+const TL=t=>t.charAt(0);const PS=20;
+let result=null,charts={},tab='dash',uPage=0,uFlt='全部',hPage=0,hFlt='全部';
+const sBc=n=>n>=8?15:n>=5?12:n>=3?8:n>=2?4:0;
+const sEt=n=>n>=3?15:n===2?10:5;
+const sMp=p=>p>=5000?20:p>=2000?16:p>=1000?12:p>=500?8:p>=1?4:0;
+const sPr=n=>n>=5?12:n>=3?12:n>=2?8:n>=1?4:0;
+const gT=s=>TIERS.find(t=>s>=TC[TL(t)].min);
+const gPp=p=>p>=2000?'高价值（≥2000元）':p>=500?'中高价值（500-1999元）':p>=1?'中低价值（1-499元）':'价格未明确';
+function detect(cols){const m={};for(const c of cols){const k=c.replace(/[\n\r]/g,'').replace(/事件属性|用户属性/g,'').trim();if(!m.ph&&['手机号','电话'].some(x=>k.includes(x)))m.ph=c;else if(!m.pr&&['课程价格','价格','售价'].some(x=>k.includes(x)))m.pr=c;else if(!m.et&&['考试类型','课程类别','课程所属'].some(x=>k.includes(x)))m.et=c;else if(!m.ch&&['渠道','推广','广告'].some(x=>k.includes(x)))m.ch=c;else if(!m.pv&&['省份','地区','区域'].some(x=>k.includes(x)))m.pv=c;else if(!m.cn&&k.includes('名称'))m.cn=c}return m}
+function analyze(rows,cm){const g={};for(const r of rows){const p=String(r[cm.ph]||'').replace(/\s/g,'');if(!/^\d{11}$/.test(p))continue;(g[p]=g[p]||[]).push(r)}const u=[];for(const[ph,rs]of Object.entries(g)){const n=rs.length,ps=rs.map(r=>parseFloat(r[cm.pr])||0),mx=Math.max(...ps,0),prc=ps.filter(x=>x>0).length;const ap=prc>0?ps.filter(x=>x>0).reduce((a,b)=>a+b,0)/prc:0;const es=new Set(rs.map(r=>r[cm.et]).filter(Boolean)),ec=es.size,hh=[...es].some(e=>HOT_EXAMS.has(e));const fq=a=>{const f={};a.forEach(v=>{if(v)f[v]=(f[v]||0)+1});return Object.entries(f).sort((a,b)=>b[1]-a[1])[0]?.[0]||''};const me=fq(rs.map(r=>r[cm.et])),ch=fq(rs.map(r=>r[cm.ch])),pv=fq(rs.map(r=>r[cm.pv])),rc=cm.cn?rs.slice(-3).map(r=>r[cm.cn]).filter(Boolean).join('、'):'';const bs=sBc(n)+sEt(ec),vs=sMp(mx)+sPr(prc),ps2=hh?20:10,cs=HIGH_CH.has(ch)?15:8,ts=bs+vs+ps2+cs;u.push({phone:ph,tier:gT(ts),ts,bc:n,mx,ec,prc,ap:Math.round(ap*100)/100,me,pp:gPp(mx),ch,pv,rc,bs,vs,ps:ps2,cs})}u.sort((a,b)=>b.ts-a.ts);return{users:u,raw:rows.length}}
+// ---- Rendering ----
+const root=document.getElementById('t1-page');
+function renderUpload(){
+  root.innerHTML=`<div class="t1-upload"><div class="t1-uzone" id="t1uz"><input type="file" id="t1fi" accept=".xlsx,.xls,.csv" style="display:none"><div class="uico"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0-2 2h12a2 2 0 0 0-2 2V8z" /><polyline points="14 2 14 8 20 8" /></svg></div><h3>上传商机数据文件</h3><p>拖拽文件到此处，</p>
