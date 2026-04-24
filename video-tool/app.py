@@ -87,40 +87,42 @@ def generate_script(topic):
 
 def generate_images(script, save_dir):
     """AI生成水墨风格配图（火山方舟文生图）
-    返回图片路径列表
+    返回图片路径列表，每段文案对应一张配图
     """
     import requests
     images = []
     
-    # 只生成1张图片，其余用同一张，提高速度
-    prompt = f"极简水墨风格，中国风，哲学意境，留白充足，禅意，淡雅，高级感，抽象，画面干净"
-    try:
-        resp = client.images.generate(
-            model=IMAGE_MODEL_ID,
-            prompt=prompt,
-            n=1,
-            size='1920x1920'
-        )
-        image_url = resp.data[0].url
-        
-        # 下载图片到本地
-        img_path = os.path.join(save_dir, f"image_0.jpg")
-        r = requests.get(image_url, timeout=60)
-        with open(img_path, 'wb') as f:
-            f.write(r.content)
-        
-        # 5段都用同一张图
-        for i in range(len(script)):
-            images.append(img_path)
+    for i, text in enumerate(script):
+        try:
+            # 每张图用对应段落的文案生成，风格统一
+            prompt = f"极简水墨风格，中国风，哲学意境，留白充足，禅意，淡雅，高级感，抽象，画面干净，与内容相关：{text[:50]}"
+            resp = client.images.generate(
+                model=IMAGE_MODEL_ID,
+                prompt=prompt,
+                n=1,
+                size='1920x1920'
+            )
+            image_url = resp.data[0].url
             
-    except Exception as e:
-        print(f"生成图片失败: {e}")
-        # 失败用占位图
-        for i in range(len(script)):
+            # 下载图片到本地
             img_path = os.path.join(save_dir, f"image_{i}.jpg")
-            with open(img_path, 'w') as f:
-                f.write(f"Placeholder for segment {i}")
+            r = requests.get(image_url, timeout=60)
+            with open(img_path, 'wb') as f:
+                f.write(r.content)
+            
             images.append(img_path)
+            print(f"✅ 第{i+1}张配图生成完成")
+            
+        except Exception as e:
+            print(f"❌ 生成第{i+1}张图片失败: {e}")
+            # 失败用前一张图（如果有的话），避免整个流程中断
+            if images:
+                images.append(images[-1])
+            else:
+                img_path = os.path.join(save_dir, f"image_{i}.jpg")
+                with open(img_path, 'w') as f:
+                    f.write(f"Placeholder")
+                images.append(img_path)
     
     return images
 
