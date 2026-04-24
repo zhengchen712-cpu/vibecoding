@@ -92,28 +92,31 @@ def generate_images(script, save_dir):
     import requests
     images = []
     
-    for i, text in enumerate(script):
-        try:
-            # 生成水墨风格图片
-            prompt = f"极简水墨风格，中国风，哲学意境，留白充足，禅意，淡雅，高级感，抽象，画面干净，与内容相关：{text}"
-            resp = client.images.generate(
-                model=IMAGE_MODEL_ID,
-                prompt=prompt,
-                n=1,
-                size='1920x1920'
-            )
-            image_url = resp.data[0].url
-            
-            # 下载图片到本地
-            img_path = os.path.join(save_dir, f"image_{i}.jpg")
-            r = requests.get(image_url, timeout=30)
-            with open(img_path, 'wb') as f:
-                f.write(r.content)
-            
+    # 只生成1张图片，其余用同一张，提高速度
+    prompt = f"极简水墨风格，中国风，哲学意境，留白充足，禅意，淡雅，高级感，抽象，画面干净"
+    try:
+        resp = client.images.generate(
+            model=IMAGE_MODEL_ID,
+            prompt=prompt,
+            n=1,
+            size='1920x1920'
+        )
+        image_url = resp.data[0].url
+        
+        # 下载图片到本地
+        img_path = os.path.join(save_dir, f"image_0.jpg")
+        r = requests.get(image_url, timeout=60)
+        with open(img_path, 'wb') as f:
+            f.write(r.content)
+        
+        # 5段都用同一张图
+        for i in range(len(script)):
             images.append(img_path)
-        except Exception as e:
-            print(f"生成第{i}张图片失败: {e}")
-            # 失败用占位图
+            
+    except Exception as e:
+        print(f"生成图片失败: {e}")
+        # 失败用占位图
+        for i in range(len(script)):
             img_path = os.path.join(save_dir, f"image_{i}.jpg")
             with open(img_path, 'w') as f:
                 f.write(f"Placeholder for segment {i}")
