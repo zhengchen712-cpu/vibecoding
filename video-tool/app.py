@@ -245,16 +245,29 @@ def api_pack():
                 else:
                     audio_paths.append(None)
             
-            # 2. 保存图片文件
+            # 2. 保存图片文件（兜底方案：确保至少有一张图）
             image_paths = []
-            for i, image_data in enumerate(session['image_files']):
+            # 找到第一张可用的图
+            first_valid_image = None
+            for image_data in session['image_files']:
                 if image_data:
-                    path = os.path.join(tmpdir, f"image_{i}.jpg")
+                    first_valid_image = image_data
+                    break
+            
+            for i in range(5):
+                path = os.path.join(tmpdir, f"image_{i}.jpg")
+                # 优先用自己的图，没有就复用第一张，再没有就生成1x1占位图
+                if session['image_files'][i]:
                     with open(path, 'wb') as f:
-                        f.write(image_data)
-                    image_paths.append(path)
+                        f.write(session['image_files'][i])
+                elif first_valid_image:
+                    with open(path, 'wb') as f:
+                        f.write(first_valid_image)
                 else:
-                    image_paths.append(None)
+                    # 生成纯黑色1x1占位图
+                    with open(path, 'wb') as f:
+                        f.write(b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xdb\x00C\x00\x03\x02\x02\x03\x02\x02\x03\x03\x03\x03\x04\x03\x03\x04\x05\x08\x05\x05\x04\x04\x05\n\x07\x07\x06\x08\x0c\n\x0c\x0c\x0b\n\x0b\x0b\r\x0e\x12\x10\r\x0e\x11\x0e\x0b\x0b\x10\x16\x10\x11\x13\x14\x15\x15\x15\x0c\x0f\x17\x18\x16\x14\x18\x12\x14\x15\x14\xff\xc0\x00\x0b\x08\x00\x01\x00\x01\x01\x01\x11\x00\xff\xc4\x00\x14\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\n\xff\xc4\x00\x14\x10\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xda\x00\x08\x01\x01\x00\x00?\x007\x0f\xff\xd9')
+                image_paths.append(path)
             
             # 3. 生成SRT字幕
             srt_content = generate_srt(session['script'], session['durations'])
