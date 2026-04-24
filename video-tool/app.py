@@ -19,6 +19,7 @@ client = OpenAI(
     base_url="https://ark.cn-beijing.volces.com/api/v3"
 )
 MODEL_ID = "ep-20260424135721-kgsfr"
+TTS_VOICE = "zh-CN-XiaoyiNeural"
 
 # 系统提示词：生成认知类知识科普视频文案（5层结构）
 SCRIPT_PROMPT = """
@@ -48,7 +49,7 @@ IMAGE_PROMPT = """
 
 async def generate_tts(text, filename):
     """生成TTS语音"""
-    communicate = edge_tts.Communicate(text, "zh-CN-XiaoxiaoNeural")
+    communicate = edge_tts.Communicate(text, TTS_VOICE)
     await communicate.save(filename)
 
 def clean_text_for_tts(text):
@@ -91,7 +92,7 @@ def generate_images(script):
         images.append(f"https://picsum.photos/1080/1920?random={i}")
     return images
 
-async def get_audio_duration(text, voice='zh-CN-XiaoxiaoNeural'):
+async def get_audio_duration(text, voice=TTS_VOICE):
     """估算音频时长（按每秒3.5个字估算）"""
     # 中文语速：约3.5字/秒
     return int(len(text) / 3.5 * 1000)
