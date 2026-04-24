@@ -128,6 +128,7 @@ async def get_audio_duration(text, voice=TTS_VOICE):
 
 def ms_to_timecode(ms):
     """毫秒转SRT时间码格式：00:00:00,000"""
+    ms = int(ms)
     seconds = ms // 1000
     minutes = seconds // 60
     hours = minutes // 60

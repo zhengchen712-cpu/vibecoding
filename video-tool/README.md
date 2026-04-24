@@ -70,4 +70,4 @@ video_project.zip
 - **工程格式**：剪映.draft JSON
 
 ## 📌 域名规划
-`video.agi188.work`  
+`video.agi188.work`   
