@@ -24,7 +24,7 @@ IMAGE_MODEL_ID = 'ep-m-20260416174851-jt2t7'
 TTS_VOICE = 'zh-CN-XiaoyiNeural'
 
 # 功能开关
-ENABLE_AI_IMAGES = True  # 设为False关闭AI配图，用纯色占位图
+ENABLE_AI_IMAGES = False  # 设为False关闭AI配图，用纯色占位图（先让整个流程跑通）
 
 # 会话存储（简单内存存储，重启会清空）
 sessions = {}
