@@ -108,7 +108,8 @@ def generate_solid_background(save_path, index):
         return True
 
 def generate_single_image(text, save_path, index):
-    """生成单张水墨风格配图，失败自动降级到纯色背景（4层兜底机制）"""
+    """生成单张水墨风格配图，失败自动降级到纯色背景（4层兜底机制）
+    使用原生requests直接调用火山方舟API，避免SDK兼容性问题"""
     if not ENABLE_AI_IMAGES:
         return generate_solid_background(save_path, index)
     
@@ -116,55 +117,80 @@ def generate_single_image(text, save_path, index):
     import base64
     prompt = f"极简水墨风格，中国风，哲学意境，留白充足，禅意，淡雅，高级感，抽象，画面干净，与内容相关：{text[:50]}"
     
+    api_key = os.getenv('ARK_API_KEY', '2dab1b72-989e-494c-8f58-06b86464e9cd')
+    
     # 兜底第1层：重试3次机制
     for retry in range(3):
         try:
             print(f"🎨 正在生成第{index}张图（第{retry+1}次尝试），提示词：{prompt[:30]}...")
-            resp = client.images.generate(
-                model=IMAGE_MODEL_ID,
-                prompt=prompt,
-                n=1,
-                size='1024x1024',  # 火山方舟文生图只支持1024x1024
-                response_format='b64_json'  # 关键：明确要求返回base64格式
-            )
             
-            # 兜底第2层：判断是base64还是URL（火山方舟返回b64_json）
+            # 直接用requests原生调用火山方舟API，避免SDK兼容性问题
+            url = 'https://ark.cn-beijing.volces.com/api/v3/images/generations'
+            headers = {
+                'Authorization': f'Bearer {api_key}',
+                'Content-Type': 'application/json'
+            }
+            payload = {
+                'model': IMAGE_MODEL_ID,
+                'prompt': prompt,
+                'n': 1,
+                'size': '1024x1024',
+                'response_format': 'b64_json'
+            }
+            
+            print(f"   调用API: {url}")
+            print(f"   model: {IMAGE_MODEL_ID}")
+            resp = requests.post(url, headers=headers, json=payload, timeout=60)
+            
+            print(f"   HTTP状态码: {resp.status_code}")
+            
+            # HTTP错误处理
+            if resp.status_code != 200:
+                print(f"   ❌ API返回错误: {resp.text}")
+                if retry < 2:
+                    import time
+                    time.sleep(2)
+                continue
+            
+            # 解析JSON响应
+            result = resp.json()
+            print(f"   响应keys: {list(result.keys())}")
+            
+            # 兜底第2层：解析base64数据
             image_data = None
-            if hasattr(resp.data[0], 'b64_json') and resp.data[0].b64_json:
-                # 火山方舟格式：base64直接返回
-                print(f"   获取到base64图片数据")
-                image_data = base64.b64decode(resp.data[0].b64_json)
-            elif hasattr(resp.data[0], 'url') and resp.data[0].url:
-                # OpenAI兼容格式：URL需要下载
-                image_url = resp.data[0].url
-                print(f"   图片URL获取成功: {image_url[:50]}...")
-                r = requests.get(image_url, timeout=60)
-                image_data = r.content
+            if 'data' in result and len(result['data']) > 0:
+                item = result['data'][0]
+                print(f"   data[0] keys: {list(item.keys())}")
+                
+                if 'b64_json' in item and item['b64_json']:
+                    print(f"   找到b64_json，长度: {len(item['b64_json'])}")
+                    image_data = base64.b64decode(item['b64_json'])
+                elif 'url' in item and item['url']:
+                    print(f"   找到url: {item['url'][:50]}...")
+                    img_resp = requests.get(item['url'], timeout=60)
+                    image_data = img_resp.content
+                else:
+                    print(f"   ⚠️ data[0]中既没有b64_json也没有url")
             else:
-                # 都没有，尝试从原始响应里找
-                print(f"   未找到url或b64_json，尝试解析原始响应")
-                try:
-                    raw_response = resp.model_dump() if hasattr(resp, 'model_dump') else resp
-                    print(f"   原始响应结构: {list(raw_response.keys())}")
-                    if 'data' in raw_response and len(raw_response['data']) > 0:
-                        item = raw_response['data'][0]
-                        if 'b64_json' in item:
-                            image_data = base64.b64decode(item['b64_json'])
-                except:
-                    pass
+                print(f"   ⚠️ 响应中没有data字段或data为空")
             
             # 兜底第3层：判断图片数据是否有效
             if image_data and len(image_data) > 1024:  # 至少1KB才算有效图片
-                print(f"   图片生成成功，大小: {len(image_data)/1024:.1f}KB")
+                print(f"   ✅ 图片生成成功，大小: {len(image_data)/1024:.1f}KB")
                 with open(save_path, 'wb') as f:
                     f.write(image_data)
                 return True
             else:
                 print(f"   ⚠️ 图片数据无效或太小，重试")
+                if retry < 2:
+                    import time
+                    time.sleep(2)
                 continue
                 
         except Exception as e:
-            print(f"❌ AI生图失败（第{index}张，第{retry+1}次尝试）: {str(e)}")
+            print(f"❌ AI生图失败（第{index}张，第{retry+1}次尝试）: {type(e).__name__}: {str(e)}")
+            import traceback
+            traceback.print_exc()
             if retry < 2:
                 print(f"   2秒后重试...")
                 import time
@@ -298,6 +324,7 @@ def api_generate_image():
                     'size': len(session['image_files'][index])
                 })
             else:
+                print(f"⚠️ generate_single_image返回False，使用兜底方案")
                 # 失败用前一张
                 if index > 0 and session['image_files'][index-1]:
                     session['image_files'][index] = session['image_files'][index-1]
