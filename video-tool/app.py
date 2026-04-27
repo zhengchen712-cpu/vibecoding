@@ -108,80 +108,51 @@ def generate_solid_background(save_path, index):
         return True
 
 def generate_single_image(text, save_path, index):
-    """生成单张水墨风格配图，失败自动降级到纯色背景（4层兜底机制）
-    使用原生requests直接调用火山方舟API，避免SDK兼容性问题"""
+    """生成单张水墨风格配图，跟小红书封面生成器用一模一样的调用方式
+    确保100%兼容火山方舟API"""
     if not ENABLE_AI_IMAGES:
         return generate_solid_background(save_path, index)
     
-    import requests
-    import base64
+    from volcenginesdkarkruntime import Ark
+    import urllib.request
+    
     prompt = f"极简水墨风格，中国风，哲学意境，留白充足，禅意，淡雅，高级感，抽象，画面干净，与内容相关：{text[:50]}"
     
     api_key = os.getenv('ARK_API_KEY', '2dab1b72-989e-494c-8f58-06b86464e9cd')
+    model_name = "doubao-seedream-4-5-251128"  # 跟小红书封面生成器一模一样！
     
     # 兜底第1层：重试3次机制
     for retry in range(3):
         try:
-            print(f"🎨 正在生成第{index}张图（第{retry+1}次尝试），提示词：{prompt[:30]}...")
+            print(f"🎨 正在生成第{index}张图（第{retry+1}次尝试）")
+            print(f"   模型: {model_name}")
+            print(f"   提示词: {prompt[:50]}...")
             
-            # 直接用requests原生调用火山方舟API，避免SDK兼容性问题
-            url = 'https://ark.cn-beijing.volces.com/api/v3/images/generations'
-            headers = {
-                'Authorization': f'Bearer {api_key}',
-                'Content-Type': 'application/json'
-            }
-            payload = {
-                'model': IMAGE_MODEL_ID,
-                'prompt': prompt,
-                'n': 1,
-                'size': '1024x1024',
-                'response_format': 'b64_json'
-            }
+            # 跟小红书封面生成器完全一致的调用方式
+            client = Ark(api_key=api_key)
+            response = client.images.generate(
+                model=model_name,
+                prompt=prompt,
+            )
             
-            print(f"   调用API: {url}")
-            print(f"   model: {IMAGE_MODEL_ID}")
-            resp = requests.post(url, headers=headers, json=payload, timeout=60)
+            print(f"   ✅ API调用成功")
+            print(f"   data[0] keys: {list(response.data[0].__dict__.keys())}")
             
-            print(f"   HTTP状态码: {resp.status_code}")
+            # 获取图片URL并下载（跟封面生成器一模一样）
+            image_url = response.data[0].url
+            print(f"   图片URL: {image_url[:80]}...")
             
-            # HTTP错误处理
-            if resp.status_code != 200:
-                print(f"   ❌ API返回错误: {resp.text}")
-                if retry < 2:
-                    import time
-                    time.sleep(2)
-                continue
+            # 下载图片
+            print(f"   正在下载图片...")
+            urllib.request.urlretrieve(image_url, save_path)
             
-            # 解析JSON响应
-            result = resp.json()
-            print(f"   响应keys: {list(result.keys())}")
-            
-            # 兜底第2层：解析base64数据
-            image_data = None
-            if 'data' in result and len(result['data']) > 0:
-                item = result['data'][0]
-                print(f"   data[0] keys: {list(item.keys())}")
-                
-                if 'b64_json' in item and item['b64_json']:
-                    print(f"   找到b64_json，长度: {len(item['b64_json'])}")
-                    image_data = base64.b64decode(item['b64_json'])
-                elif 'url' in item and item['url']:
-                    print(f"   找到url: {item['url'][:50]}...")
-                    img_resp = requests.get(item['url'], timeout=60)
-                    image_data = img_resp.content
-                else:
-                    print(f"   ⚠️ data[0]中既没有b64_json也没有url")
-            else:
-                print(f"   ⚠️ 响应中没有data字段或data为空")
-            
-            # 兜底第3层：判断图片数据是否有效
-            if image_data and len(image_data) > 1024:  # 至少1KB才算有效图片
-                print(f"   ✅ 图片生成成功，大小: {len(image_data)/1024:.1f}KB")
-                with open(save_path, 'wb') as f:
-                    f.write(image_data)
+            # 验证文件大小
+            size = os.path.getsize(save_path)
+            if size > 1024:  # 至少1KB才算有效
+                print(f"   ✅ 图片下载成功，大小: {size/1024:.1f}KB")
                 return True
             else:
-                print(f"   ⚠️ 图片数据无效或太小，重试")
+                print(f"   ⚠️ 图片太小 ({size} bytes)，重试")
                 if retry < 2:
                     import time
                     time.sleep(2)
@@ -197,7 +168,7 @@ def generate_single_image(text, save_path, index):
                 time.sleep(2)
             continue
     
-    # 兜底第4层：终极兜底，本地生成渐变背景（绝对不会失败）
+    # 兜底第2层：终极兜底，本地生成渐变背景（绝对不会失败）
     print(f"⚠️ 第{index}张图3次尝试全部失败，使用终极兜底：纯色渐变背景")
     return generate_solid_background(save_path, index)
 
@@ -448,72 +419,39 @@ def api_pack():
 
 @app.route('/test-image')
 def test_image_api():
-    """🔧 文生图API调试接口 - 直接在浏览器访问就能看到完整调试信息"""
+    """🔧 文生图API调试接口 - 直接在浏览器访问就能看到完整调试信息
+    使用跟小红书封面生成器完全一致的调用方式"""
     import traceback
-    import base64
     
     debug_info = []
     debug_info.append("=" * 80)
-    debug_info.append("🔧 火山方舟文生图API调试工具")
+    debug_info.append("🔧 火山方舟文生图API调试工具 - 使用官方SDK")
     debug_info.append("=" * 80)
     
     try:
-        import requests
+        from volcenginesdkarkruntime import Ark
         api_key = os.getenv('ARK_API_KEY', '2dab1b72-989e-494c-8f58-06b86464e9cd')
-        IMAGE_MODEL_ID = 'ep-m-20260416174851-jt2t7'
+        model_name = "doubao-seedream-4-5-251128"
         
         debug_info.append(f"✅ API Key: {api_key[:20]}...")
-        debug_info.append(f"✅ Model ID: {IMAGE_MODEL_ID}")
-        debug_info.append(f"✅ requests库版本: {requests.__version__}")
+        debug_info.append(f"✅ Model: {model_name}")
+        debug_info.append(f"✅ SDK: volcenginesdkarkruntime.Ark")
         
-        # 调用API
-        url = 'https://ark.cn-beijing.volces.com/api/v3/images/generations'
-        headers = {
-            'Authorization': f'Bearer {api_key}',
-            'Content-Type': 'application/json'
-        }
-        payload = {
-            'model': IMAGE_MODEL_ID,
-            'prompt': '极简水墨风格，中国风，禅意',
-            'n': 1,
-            'size': '1024x1024',
-            'response_format': 'b64_json'
-        }
+        # 调用API - 跟小红书封面生成器一模一样的方式
+        debug_info.append(f"\n🚀 调用 client.images.generate()")
+        client = Ark(api_key=api_key)
+        response = client.images.generate(
+            model=model_name,
+            prompt="极简水墨风格，中国风，禅意",
+        )
         
-        debug_info.append(f"\n🚀 调用API: {url}")
-        debug_info.append(f"📦 请求体: {json.dumps(payload, ensure_ascii=False, indent=2)}")
+        debug_info.append(f"✅ API调用成功")
+        debug_info.append(f"📋 response.data[0] 属性: {list(response.data[0].__dict__.keys())}")
         
-        resp = requests.post(url, headers=headers, json=payload, timeout=60)
-        
-        debug_info.append(f"\n📡 HTTP状态码: {resp.status_code}")
-        debug_info.append(f"📋 响应头: {dict(resp.headers)}")
-        
-        try:
-            result = resp.json()
-            debug_info.append(f"\n📝 JSON响应:")
-            debug_info.append(json.dumps(result, indent=2, ensure_ascii=False))
-            
-            # 尝试解析图片
-            if 'data' in result and len(result['data']) > 0:
-                item = result['data'][0]
-                debug_info.append(f"\n🖼️ data[0] 包含的字段: {list(item.keys())}")
-                
-                if 'b64_json' in item and item['b64_json']:
-                    debug_info.append(f"✅ 找到b64_json字段，长度: {len(item['b64_json'])}")
-                    try:
-                        img_data = base64.b64decode(item['b64_json'])
-                        debug_info.append(f"✅ base64解码成功，图片大小: {len(img_data)/1024:.1f}KB")
-                    except Exception as e:
-                        debug_info.append(f"❌ base64解码失败: {e}")
-                elif 'url' in item and item['url']:
-                    debug_info.append(f"✅ 找到url字段: {item['url']}")
-                else:
-                    debug_info.append(f"⚠️ 既没有b64_json也没有url字段")
-            
-        except Exception as e:
-            debug_info.append(f"\n❌ JSON解析失败")
-            debug_info.append(f"原始响应内容: {resp.text[:500]}")
-            debug_info.append(f"错误: {e}")
+        if hasattr(response.data[0], 'url') and response.data[0].url:
+            debug_info.append(f"🖼️ 图片URL: {response.data[0].url[:100]}...")
+        else:
+            debug_info.append(f"⚠️ 没有找到url字段")
         
         debug_info.append(f"\n{'='*80}")
         debug_info.append(f"✅ 调试完成！")

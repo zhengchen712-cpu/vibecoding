@@ -1,6 +1,6 @@
 flask
 edge-tts
-openai
+volcenginesdkarkruntime
 python-dotenv
 aiofiles
 pillow
