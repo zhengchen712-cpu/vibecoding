@@ -108,18 +108,17 @@ def generate_solid_background(save_path, index):
         return True
 
 def generate_single_image(text, save_path, index):
-    """生成单张水墨风格配图，跟小红书封面生成器用一模一样的调用方式
-    确保100%兼容火山方舟API"""
+    """生成单张水墨风格配图，使用OpenAI兼容方式调用火山方舟API
+    不需要特殊SDK，通用且稳定"""
     if not ENABLE_AI_IMAGES:
         return generate_solid_background(save_path, index)
     
-    from volcenginesdkarkruntime import Ark
     import urllib.request
     
     prompt = f"极简水墨风格，中国风，哲学意境，留白充足，禅意，淡雅，高级感，抽象，画面干净，与内容相关：{text[:50]}"
     
     api_key = os.getenv('ARK_API_KEY', '2dab1b72-989e-494c-8f58-06b86464e9cd')
-    model_name = "doubao-seedream-4-5-251128"  # 跟小红书封面生成器一模一样！
+    model_name = "doubao-seedream-4-5-251128"  # 关键：用模型名称，不是端点ID
     
     # 兜底第1层：重试3次机制
     for retry in range(3):
@@ -128,21 +127,21 @@ def generate_single_image(text, save_path, index):
             print(f"   模型: {model_name}")
             print(f"   提示词: {prompt[:50]}...")
             
-            # 跟小红书封面生成器完全一致的调用方式
-            client = Ark(api_key=api_key)
+            # OpenAI兼容方式调用 - 最简单最通用
             response = client.images.generate(
-                model=model_name,
+                model=model_name,  # 关键：模型名称，不是端点ID！
                 prompt=prompt,
+                n=1,
+                size='1024x1024'
+                # 不指定response_format，默认返回url - 这才是正确的！
             )
             
             print(f"   ✅ API调用成功")
-            print(f"   data[0] keys: {list(response.data[0].__dict__.keys())}")
             
-            # 获取图片URL并下载（跟封面生成器一模一样）
+            # 获取图片URL并下载
             image_url = response.data[0].url
             print(f"   图片URL: {image_url[:80]}...")
             
-            # 下载图片
             print(f"   正在下载图片...")
             urllib.request.urlretrieve(image_url, save_path)
             
@@ -420,29 +419,30 @@ def api_pack():
 @app.route('/test-image')
 def test_image_api():
     """🔧 文生图API调试接口 - 直接在浏览器访问就能看到完整调试信息
-    使用跟小红书封面生成器完全一致的调用方式"""
+    使用OpenAI兼容方式调用火山方舟API，model用模型名称而不是端点ID"""
     import traceback
     
     debug_info = []
     debug_info.append("=" * 80)
-    debug_info.append("🔧 火山方舟文生图API调试工具 - 使用官方SDK")
+    debug_info.append("🔧 火山方舟文生图API调试工具 - OpenAI兼容方式")
     debug_info.append("=" * 80)
     
     try:
-        from volcenginesdkarkruntime import Ark
         api_key = os.getenv('ARK_API_KEY', '2dab1b72-989e-494c-8f58-06b86464e9cd')
-        model_name = "doubao-seedream-4-5-251128"
+        model_name = "doubao-seedream-4-5-251128"  # 关键：用模型名称，不是端点ID
         
         debug_info.append(f"✅ API Key: {api_key[:20]}...")
         debug_info.append(f"✅ Model: {model_name}")
-        debug_info.append(f"✅ SDK: volcenginesdkarkruntime.Ark")
+        debug_info.append(f"✅ SDK: openai.OpenAI")
+        debug_info.append(f"❌ 之前错误的Model ID: ep-m-20260416174851-jt2t7（端点ID，不是模型名）")
         
-        # 调用API - 跟小红书封面生成器一模一样的方式
-        debug_info.append(f"\n🚀 调用 client.images.generate()")
-        client = Ark(api_key=api_key)
+        # 调用API - OpenAI兼容方式，model用模型名称
+        debug_info.append(f"\n🚀 调用 client.images.generate(model='{model_name}')")
         response = client.images.generate(
             model=model_name,
             prompt="极简水墨风格，中国风，禅意",
+            n=1,
+            size='1024x1024'
         )
         
         debug_info.append(f"✅ API调用成功")
