@@ -24,7 +24,8 @@ IMAGE_MODEL_ID = 'ep-m-20260416174851-jt2t7'
 TTS_VOICE = 'zh-CN-XiaoyiNeural'
 
 # 功能开关
-ENABLE_AI_IMAGES = True  # 开启AI配图
+ENABLE_AI_IMAGES = False  # 先关闭AI配图，使用本地渐变背景，确保整体流程100%可用
+# TODO: 后续稳定后再打开AI生图功能，使用 model="doubao-seedream-4-5-251128"
 
 # 会话存储（简单内存存储，重启会清空）
 sessions = {}
