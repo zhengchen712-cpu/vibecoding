@@ -24,7 +24,7 @@ IMAGE_MODEL_ID = 'ep-m-20260416174851-jt2t7'
 TTS_VOICE = 'zh-CN-XiaoyiNeural'
 
 # 功能开关
-ENABLE_AI_IMAGES = False  # 设为False关闭AI配图，用纯色占位图（先让整个流程跑通）
+ENABLE_AI_IMAGES = True  # 开启AI配图
 
 # 会话存储（简单内存存储，重启会清空）
 sessions = {}
@@ -445,6 +445,86 @@ def api_pack():
             
     except Exception as e:
         return {"error": str(e)}, 500
+
+@app.route('/test-image')
+def test_image_api():
+    """🔧 文生图API调试接口 - 直接在浏览器访问就能看到完整调试信息"""
+    import traceback
+    import base64
+    
+    debug_info = []
+    debug_info.append("=" * 80)
+    debug_info.append("🔧 火山方舟文生图API调试工具")
+    debug_info.append("=" * 80)
+    
+    try:
+        import requests
+        api_key = os.getenv('ARK_API_KEY', '2dab1b72-989e-494c-8f58-06b86464e9cd')
+        IMAGE_MODEL_ID = 'ep-m-20260416174851-jt2t7'
+        
+        debug_info.append(f"✅ API Key: {api_key[:20]}...")
+        debug_info.append(f"✅ Model ID: {IMAGE_MODEL_ID}")
+        debug_info.append(f"✅ requests库版本: {requests.__version__}")
+        
+        # 调用API
+        url = 'https://ark.cn-beijing.volces.com/api/v3/images/generations'
+        headers = {
+            'Authorization': f'Bearer {api_key}',
+            'Content-Type': 'application/json'
+        }
+        payload = {
+            'model': IMAGE_MODEL_ID,
+            'prompt': '极简水墨风格，中国风，禅意',
+            'n': 1,
+            'size': '1024x1024',
+            'response_format': 'b64_json'
+        }
+        
+        debug_info.append(f"\n🚀 调用API: {url}")
+        debug_info.append(f"📦 请求体: {json.dumps(payload, ensure_ascii=False, indent=2)}")
+        
+        resp = requests.post(url, headers=headers, json=payload, timeout=60)
+        
+        debug_info.append(f"\n📡 HTTP状态码: {resp.status_code}")
+        debug_info.append(f"📋 响应头: {dict(resp.headers)}")
+        
+        try:
+            result = resp.json()
+            debug_info.append(f"\n📝 JSON响应:")
+            debug_info.append(json.dumps(result, indent=2, ensure_ascii=False))
+            
+            # 尝试解析图片
+            if 'data' in result and len(result['data']) > 0:
+                item = result['data'][0]
+                debug_info.append(f"\n🖼️ data[0] 包含的字段: {list(item.keys())}")
+                
+                if 'b64_json' in item and item['b64_json']:
+                    debug_info.append(f"✅ 找到b64_json字段，长度: {len(item['b64_json'])}")
+                    try:
+                        img_data = base64.b64decode(item['b64_json'])
+                        debug_info.append(f"✅ base64解码成功，图片大小: {len(img_data)/1024:.1f}KB")
+                    except Exception as e:
+                        debug_info.append(f"❌ base64解码失败: {e}")
+                elif 'url' in item and item['url']:
+                    debug_info.append(f"✅ 找到url字段: {item['url']}")
+                else:
+                    debug_info.append(f"⚠️ 既没有b64_json也没有url字段")
+            
+        except Exception as e:
+            debug_info.append(f"\n❌ JSON解析失败")
+            debug_info.append(f"原始响应内容: {resp.text[:500]}")
+            debug_info.append(f"错误: {e}")
+        
+        debug_info.append(f"\n{'='*80}")
+        debug_info.append(f"✅ 调试完成！")
+        debug_info.append(f"{'='*80}")
+        
+    except Exception as e:
+        debug_info.append(f"\n💥 发生致命错误: {type(e).__name__}: {e}")
+        debug_info.append(f"\n📋 完整堆栈跟踪:")
+        debug_info.append(traceback.format_exc())
+    
+    return "<pre>" + "\n".join(debug_info) + "</pre>", 200, {'Content-Type': 'text/html; charset=utf-8'}
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
