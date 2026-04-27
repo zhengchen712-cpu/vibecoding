@@ -108,33 +108,72 @@ def generate_solid_background(save_path, index):
         return True
 
 def generate_single_image(text, save_path, index):
-    """生成单张水墨风格配图，失败自动降级到纯色背景"""
+    """生成单张水墨风格配图，失败自动降级到纯色背景（4层兜底机制）"""
     if not ENABLE_AI_IMAGES:
         return generate_solid_background(save_path, index)
     
     import requests
+    import base64
     prompt = f"极简水墨风格，中国风，哲学意境，留白充足，禅意，淡雅，高级感，抽象，画面干净，与内容相关：{text[:50]}"
-    try:
-        print(f"🎨 正在生成第{index}张图，提示词：{prompt[:30]}...")
-        resp = client.images.generate(
-            model=IMAGE_MODEL_ID,
-            prompt=prompt,
-            n=1,
-            size='1920x1920'
-        )
-        image_url = resp.data[0].url
-        print(f"   图片URL获取成功: {image_url[:50]}...")
-        
-        r = requests.get(image_url, timeout=60)
-        print(f"   图片下载完成，大小: {len(r.content)/1024:.1f}KB")
-        
-        with open(save_path, 'wb') as f:
-            f.write(r.content)
-        return True
-    except Exception as e:
-        print(f"❌ AI生图失败（第{index}张）: {str(e)}")
-        print(f"   降级：使用纯色渐变背景")
-        return generate_solid_background(save_path, index)
+    
+    # 兜底第1层：重试3次机制
+    for retry in range(3):
+        try:
+            print(f"🎨 正在生成第{index}张图（第{retry+1}次尝试），提示词：{prompt[:30]}...")
+            resp = client.images.generate(
+                model=IMAGE_MODEL_ID,
+                prompt=prompt,
+                n=1,
+                size='1024x1024',  # 火山方舟文生图只支持1024x1024
+                response_format='b64_json'  # 关键：明确要求返回base64格式
+            )
+            
+            # 兜底第2层：判断是base64还是URL（火山方舟返回b64_json）
+            image_data = None
+            if hasattr(resp.data[0], 'b64_json') and resp.data[0].b64_json:
+                # 火山方舟格式：base64直接返回
+                print(f"   获取到base64图片数据")
+                image_data = base64.b64decode(resp.data[0].b64_json)
+            elif hasattr(resp.data[0], 'url') and resp.data[0].url:
+                # OpenAI兼容格式：URL需要下载
+                image_url = resp.data[0].url
+                print(f"   图片URL获取成功: {image_url[:50]}...")
+                r = requests.get(image_url, timeout=60)
+                image_data = r.content
+            else:
+                # 都没有，尝试从原始响应里找
+                print(f"   未找到url或b64_json，尝试解析原始响应")
+                try:
+                    raw_response = resp.model_dump() if hasattr(resp, 'model_dump') else resp
+                    print(f"   原始响应结构: {list(raw_response.keys())}")
+                    if 'data' in raw_response and len(raw_response['data']) > 0:
+                        item = raw_response['data'][0]
+                        if 'b64_json' in item:
+                            image_data = base64.b64decode(item['b64_json'])
+                except:
+                    pass
+            
+            # 兜底第3层：判断图片数据是否有效
+            if image_data and len(image_data) > 1024:  # 至少1KB才算有效图片
+                print(f"   图片生成成功，大小: {len(image_data)/1024:.1f}KB")
+                with open(save_path, 'wb') as f:
+                    f.write(image_data)
+                return True
+            else:
+                print(f"   ⚠️ 图片数据无效或太小，重试")
+                continue
+                
+        except Exception as e:
+            print(f"❌ AI生图失败（第{index}张，第{retry+1}次尝试）: {str(e)}")
+            if retry < 2:
+                print(f"   2秒后重试...")
+                import time
+                time.sleep(2)
+            continue
+    
+    # 兜底第4层：终极兜底，本地生成渐变背景（绝对不会失败）
+    print(f"⚠️ 第{index}张图3次尝试全部失败，使用终极兜底：纯色渐变背景")
+    return generate_solid_background(save_path, index)
 
 def ms_to_timecode(ms):
     """毫秒转SRT时间码格式：00:00:00,000"""
