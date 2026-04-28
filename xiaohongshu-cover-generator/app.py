@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-小红书招聘封面生成器 - Flask Web 服务
-前端：用户输入表单 → 后端调用生成脚本 → 返回生成好的图片下载
+小红书封面生成器 - AGI188 统一风格
 """
 
 import os
@@ -18,312 +17,181 @@ app = Flask(__name__)
 OUTPUT_DIR = "./xiaohongshu-output/web"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-# HTML 模板
+# AGI188 统一风格 HTML 模板
 INDEX_HTML = """
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>小红书招聘封面生成器 - 天津就业服务</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小红书封面生成器 - AGI188</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#000;--text:#f5f5f7;--sub:#86868b;--dim:#48484a;--blue:#2997ff;--purple:#bf5af2;--border:#333;--success:#30d158}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
+/* 导航 */
+.nav{position:fixed;top:0;left:0;right:0;z-index:99;background:rgba(0,0,0,0.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(255,255,255,0.04)}
+.nav-in{max-width:960px;margin:0 auto;padding:0 24px;height:48px;display:flex;justify-content:space-between;align-items:center}
+.nav-brand{font-size:16px;font-weight:700;letter-spacing:0.02em;text-decoration:none;background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-r{display:flex;align-items:center;gap:20px;list-style:none}
+.nav-r a{font-size:12px;color:var(--sub);text-decoration:none;transition:color 0.2s}
+.nav-r a:hover{color:var(--text)}
 
-        .container {
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            max-width: 800px;
-            width: 100%;
-            padding: 40px;
-        }
+/* 主内容区 */
+.main{max-width:700px;margin:0 auto;padding:100px 24px 80px}
 
-        h1 {
-            text-align: center;
-            color: #2d3748;
-            margin-bottom: 10px;
-            font-size: 28px;
-        }
+/* 头部 */
+.hero{text-align:center;margin-bottom:48px}
+.hero-icon{font-size:64px;margin-bottom:16px}
+.hero h1{font-size:40px;font-weight:700;letter-spacing:-0.03em;margin-bottom:8px;background:linear-gradient(180deg,#f5f5f7,#a1a1a6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{font-size:17px;color:var(--sub)}
 
-        .subtitle {
-            text-align: center;
-            color: #718096;
-            margin-bottom: 40px;
-            font-size: 16px;
-        }
+/* 卡片 */
+.card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:20px;padding:32px;margin-bottom:24px;transition:all 0.3s}
+.card:hover{border-color:rgba(41,151,255,0.2)}
+.card-head{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.card-icon{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--purple),0.1);display:flex;align-items:center;justify-content:center;font-size:18px}
+.card-head h3{font-size:18px;font-weight:600}
 
-        .form-group {
-            margin-bottom: 25px;
-        }
+/* 表单 */
+.form-group{margin-bottom:20px}
+.form-group label{display:block;margin-bottom:10px;font-size:14px;color:var(--sub)}
+input{width:100%;padding:14px 16px;background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:12px;font-size:15px;color:var(--text);outline:none;transition:border-color 0.2s}
+input:focus{border-color:var(--blue)}
+input::placeholder{color:var(--dim)}
 
-        label {
-            display: block;
-            margin-bottom: 8px;
-            color: #2d3748;
-            font-weight: 600;
-            font-size: 15px;
-        }
+/* 按钮 */
+.btn{width:100%;padding:16px;border:none;border-radius:980px;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;font-size:16px;font-weight:600;cursor:pointer;transition:all 0.3s;letter-spacing:0.02em;margin-top:8px}
+.btn:hover{box-shadow:0 8px 30px rgba(41,151,255,0.25);transform:translateY(-1px)}
+.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
 
-        input {
-            width: 100%;
-            padding: 12px 15px;
-            border: 2px solid #e2e8f0;
-            border-radius: 10px;
-            font-size: 16px;
-            transition: border-color 0.3s;
-        }
+/* 结果预览 */
+.result-img{width:100%;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,0.4)}
+.result-info{text-align:center;margin-top:16px}
+.result-info p{font-size:14px;color:var(--sub);margin-bottom:12px}
 
-        input:focus {
-            outline: none;
-            border-color: #667eea;
-        }
+/* 加载动画 */
+.loading{display:inline-block;width:14px;height:14px;border:2px solid var(--sub);border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
 
-        .generate-btn {
-            width: 100%;
-            padding: 15px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-size: 18px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-        }
+/* 底部 */
+.foot{text-align:center;padding:40px 24px 48px;border-top:1px solid rgba(255,255,255,0.04)}
+.foot p{font-size:12px;color:var(--dim);letter-spacing:0.02em}
 
-        .generate-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
-        }
-
-        .generate-btn:active {
-            transform: translateY(0);
-        }
-
-        .generate-btn:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .result-area {
-            margin-top: 40px;
-            display: none;
-        }
-
-        .result-area.show {
-            display: block;
-        }
-
-        .result-title {
-            color: #2d3748;
-            margin-bottom: 20px;
-            font-size: 18px;
-            font-weight: 600;
-        }
-
-        .preview {
-            width: 100%;
-            max-width: 500px;
-            margin: 0 auto;
-            aspect-ratio: 1/1;
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-            margin-bottom: 20px;
-        }
-
-        .preview img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .download-btn {
-            display: block;
-            width: fit-content;
-            margin: 0 auto;
-            padding: 12px 30px;
-            background: #2f855a;
-            color: white;
-            border-radius: 10px;
-            text-decoration: none;
-            font-weight: 600;
-            transition: background 0.3s;
-        }
-
-        .download-btn:hover {
-            background: #276749;
-        }
-
-        .loading {
-            text-align: center;
-            padding: 40px;
-            display: none;
-        }
-
-        .loading.show {
-            display: block;
-        }
-
-        .spinner {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #667eea;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 20px;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .tips {
-            margin-top: 30px;
-            padding: 20px;
-            background: #f7fafc;
-            border-radius: 10px;
-            border-left: 4px solid #667eea;
-        }
-
-        .tips h4 {
-            color: #2d3748;
-            margin-bottom: 10px;
-            font-size: 15px;
-        }
-
-        .tips ul {
-            margin-left: 20px;
-            color: #718096;
-            font-size: 14px;
-            line-height: 1.8;
-        }
-
-        @media (max-width: 768px) {
-            .container {
-                padding: 25px;
-            }
-
-            h1 {
-                font-size: 22px;
-            }
-        }
-    </style>
+/* 响应式 */
+@media(max-width:768px){
+    .hero h1{font-size:32px}
+    .card{padding:24px}
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <h1>🎨 小红书招聘封面生成器</h1>
-        <p class="subtitle">天津就业服务 · AI 一键生成专业招聘封面</p>
 
-        <form id="generateForm">
-            <div class="form-group">
-                <label for="mainTitle">主标题（金色大字）</label>
-                <input type="text" id="mainTitle" placeholder="例如：天津河北区消防救援支队招聘" required>
-            </div>
+<nav class="nav">
+    <div class="nav-in">
+        <a href="https://www.agi188.work" class="nav-brand">AGI188</a>
+        <ul class="nav-r">
+            <li><a href="https://www.agi188.work#tools">返回工具集</a></li>
+        </ul>
+    </div>
+</nav>
 
-            <div class="form-group">
-                <label for="subTitle">副标题（银色小字）</label>
-                <input type="text" id="subTitle" placeholder="例如：19个名额，高中毕业就能报" required>
-            </div>
+<div class="main">
+    <div class="hero">
+        <div class="hero-icon">🎨</div>
+        <h1>小红书封面生成器</h1>
+        <p>输入招聘信息 → AI自动生成小红书风格招聘封面</p>
+    </div>
 
-            <div class="form-group">
-                <label for="building">标志性建筑/机构描述</label>
-                <input type="text" id="building" placeholder="例如：天津消防救援总队大门建筑" required>
-            </div>
-
-            <button type="submit" class="generate-btn" id="generateBtn">生成封面</button>
-        </form>
-
-        <div class="loading" id="loading">
-            <div class="spinner"></div>
-            <p>正在生成中，请稍候... AI 生成图片需要 30-60 秒</p>
+    <!-- 输入区域 -->
+    <div class="card">
+        <div class="card-head">
+            <div class="card-icon">📝</div>
+            <h3>封面信息</h3>
         </div>
-
-        <div class="result-area" id="resultArea">
-            <div class="result-title">📸 生成完成</div>
-            <div class="preview">
-                <img id="previewImg" alt="生成封面">
-            </div>
-            <a href="#" id="downloadBtn" class="download-btn" download>💾 下载封面图片</a>
+        <div class="form-group">
+            <label>主标题（大字）</label>
+            <input type="text" id="mainTitle" placeholder="例如：不限经验 带薪培训" value="不限经验 带薪培训">
         </div>
+        <div class="form-group">
+            <label>副标题（小字）</label>
+            <input type="text" id="subTitle" placeholder="例如：找工作的小伙伴看过来" value="找工作的小伙伴看过来">
+        </div>
+        <div class="form-group">
+            <label>标志性建筑（可选）</label>
+            <input type="text" id="building" placeholder="例如：天津津塔、天津之眼、北京国贸" value="天津津塔">
+        </div>
+        <button class="btn" id="generateBtn" onclick="generate()">🚀 生成封面</button>
+    </div>
 
-        <div class="tips">
-            <h4>💡 使用说明</h4>
-            <ul>
-                <li>标准 1:1 正方形，小红书直接能用</li>
-                <li>深蓝色背景 + 金色标题 + 银色副标题，专业沉稳风格</li>
-                <li>AI 自动生成标志性建筑图片放在底部半透明</li>
-                <li>生成后右键图片也能保存，下载按钮更方便</li>
-            </ul>
+    <!-- 结果区域 -->
+    <div class="card" id="resultCard" style="display:none">
+        <div class="card-head">
+            <div class="card-icon">✅</div>
+            <h3>生成结果</h3>
+        </div>
+        <img id="resultImage" class="result-img" alt="生成的封面">
+        <div class="result-info">
+            <p>右键保存图片到本地使用</p>
+            <button class="btn" onclick="download()">📥 下载图片</button>
         </div>
     </div>
 
-    <script>
-        document.getElementById('generateForm').addEventListener('submit', async function(e) {
-            e.preventDefault();
+    <div class="foot">
+        <p>© 2026 AGI188.WORK · 小红书封面生成器</p>
+    </div>
+</div>
 
-            const mainTitle = document.getElementById('mainTitle').value.trim();
-            const subTitle = document.getElementById('subTitle').value.trim();
-            const building = document.getElementById('building').value.trim();
+<script>
+let imageUrl = null;
 
-            if (!mainTitle || !subTitle || !building) {
-                alert('请填写完整信息');
-                return;
-            }
+async function generate() {
+    const mainTitle = document.getElementById('mainTitle').value.trim();
+    const subTitle = document.getElementById('subTitle').value.trim();
+    const building = document.getElementById('building').value.trim();
 
-            document.getElementById('generateBtn').disabled = true;
-            document.getElementById('loading').classList.add('show');
-            document.getElementById('resultArea').classList.remove('show');
+    if (!mainTitle) {
+        alert('请输入主标题');
+        return;
+    }
 
-            try {
-                const response = await fetch('/generate', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        mainTitle: mainTitle,
-                        subTitle: subTitle,
-                        building: building
-                    })
-                });
+    const btn = document.getElementById('generateBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loading"></span> 生成中...';
 
-                const data = await response.json();
-
-                if (data.success) {
-                    document.getElementById('previewImg').src = data.imageUrl;
-                    document.getElementById('downloadBtn').href = data.imageUrl;
-                    document.getElementById('downloadBtn').download = data.filename;
-                    document.getElementById('resultArea').classList.add('show');
-                } else {
-                    alert('生成失败: ' + (data.error || '未知错误'));
-                }
-            } catch (error) {
-                alert('请求失败: ' + error.message);
-            }
-
-            document.getElementById('generateBtn').disabled = false;
-            document.getElementById('loading').classList.remove('show');
+    try {
+        const res = await fetch('/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mainTitle, subTitle, building })
         });
-    </script>
+        const data = await res.json();
+        
+        if (data.success) {
+            imageUrl = data.url;
+            document.getElementById('resultImage').src = imageUrl + '?t=' + Date.now();
+            document.getElementById('resultCard').style.display = 'block';
+        } else {
+            alert('生成失败：' + data.error);
+        }
+    } catch (e) {
+        alert('请求失败：' + e.message);
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = '🚀 生成封面';
+}
+
+function download() {
+    if (!imageUrl) return;
+    const a = document.createElement('a');
+    a.href = imageUrl;
+    a.download = '小红书招聘封面_' + new Date().toISOString().slice(0, 10) + '.png';
+    a.click();
+}
+</script>
 </body>
 </html>
 """
@@ -334,60 +202,55 @@ def index():
 
 @app.route('/generate', methods=['POST'])
 def generate():
-    data = request.get_json()
-    main_title = data.get('mainTitle', '').strip()
-    sub_title = data.get('subTitle', '').strip()
-    building = data.get('building', '').strip()
-
-    if not main_title or not sub_title or not building:
-        return jsonify({'success': False, 'error': '信息不完整'})
-
-    # 生成唯一文件名
-    generate_id = str(uuid.uuid4())[:8]
-    building_safe = secure_filename(building.replace(' ', '_'))
-    output_filename = f"cover_{building_safe}_{generate_id}.png"
-    output_path = os.path.join(OUTPUT_DIR, output_filename)
-
-    # 调用生成脚本
-    script_path = os.path.join(os.path.dirname(__file__), 'xiaohongshu-cover-generator.py')
-
     try:
-        result = subprocess.run(
-            [sys.executable, script_path, main_title, sub_title, building],
-            capture_output=True,
-            text=True,
-            timeout=300  # 5分钟超时
-        )
+        data = request.get_json()
+        main_title = data.get('mainTitle', '')
+        sub_title = data.get('subTitle', '')
+        building = data.get('building', '')
 
-        if result.returncode != 0:
-            error_msg = result.stderr if result.stderr else "生成脚本执行失败"
-            return jsonify({'success': False, 'error': error_msg})
+        # 生成唯一文件名
+        filename = f"cover_{uuid.uuid4().hex[:8]}.png"
+        output_path = os.path.join(OUTPUT_DIR, filename)
 
-        # 检查输出文件是否生成
-        if not os.path.exists(output_path):
-            # 脚本会输出最终文件路径，尝试从输出提取
-            print(result.stdout)
-            return jsonify({'success': False, 'error': '输出文件未生成'})
+        # 调用生成脚本
+        script_path = os.path.join(os.path.dirname(__file__), 'xiaohongshu-cover-generator.py')
+        
+        cmd = [
+            sys.executable, script_path,
+            '--main-title', main_title,
+            '--sub-title', sub_title,
+            '--output', output_path
+        ]
+        
+        if building:
+            cmd.extend(['--building-text', building])
 
-        # 返回成功，提供下载链接
-        image_url = f"/download/{output_filename}"
-        return jsonify({
-            'success': True,
-            'imageUrl': image_url,
-            'filename': output_filename
-        })
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
 
-    except subprocess.TimeoutExpired:
-        return jsonify({'success': False, 'error': '生成超时，请稍后重试'})
+        if result.returncode == 0 and os.path.exists(output_path):
+            return jsonify({
+                'success': True,
+                'url': f'/image/{filename}'
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'error': result.stderr or '生成脚本执行失败'
+            }), 500
+
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)})
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
 
-@app.route('/download/<filename>')
-def download(filename):
-    file_path = os.path.join(OUTPUT_DIR, filename)
-    if not os.path.exists(file_path):
-        return jsonify({'success': False, 'error': '文件不存在'}), 404
-    return send_file(file_path, as_attachment=True, download_name=filename)
+@app.route('/image/<filename>')
+def serve_image(filename):
+    filepath = os.path.join(OUTPUT_DIR, secure_filename(filename))
+    if os.path.exists(filepath):
+        return send_file(filepath, mimetype='image/png')
+    return 'Image not found', 404
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=False)
+    print("🚀 小红书封面生成器启动：http://localhost:5003")
+    app.run(host='0.0.0.0', port=5003, debug=True)

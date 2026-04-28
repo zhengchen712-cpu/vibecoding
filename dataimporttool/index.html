@@ -1,360 +1,356 @@
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>外呼数据导入工具</title>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            max-width: 700px;
-            margin: 40px auto;
-            padding: 30px;
-            background-color: #f5f7fa;
-        }
-        .container {
-            background: white;
-            padding: 40px;
-            border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-        }
-        h1 {
-            text-align: center;
-            color: #333;
-            margin-bottom: 10px;
-        }
-        .desc {
-            text-align: center;
-            color: #666;
-            margin-bottom: 30px;
-            line-height: 1.6;
-        }
-        .upload-group {
-            margin-bottom: 20px;
-        }
-        .upload-group label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
-            color: #444;
-        }
-        .upload-group input[type="file"] {
-            width: 100%;
-            padding: 12px;
-            border: 2px dashed #dcdfe6;
-            border-radius: 8px;
-            background: #fafafa;
-            cursor: pointer;
-            transition: border-color 0.3s;
-        }
-        .upload-group input[type="file"]:hover {
-            border-color: #409eff;
-        }
-        button {
-            width: 100%;
-            padding: 15px;
-            background-color: #409eff;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.3s;
-            margin-top: 10px;
-        }
-        button:hover:not(:disabled) {
-            background-color: #66b1ff;
-        }
-        button:disabled {
-            background-color: #a0cfff;
-            cursor: not-allowed;
-        }
-        #status {
-            margin-top: 20px;
-            padding: 15px;
-            border-radius: 8px;
-            text-align: center;
-            display: none;
-        }
-        .status-loading {
-            background-color: #e6f7ff;
-            color: #409eff;
-            display: block !important;
-        }
-        .status-success {
-            background-color: #f6ffed;
-            color: #52c41a;
-            display: block !important;
-        }
-        .status-error {
-            background-color: #fff2f0;
-            color: #ff4d4f;
-            display: block !important;
-        }
-        .tip {
-            margin-top: 20px;
-            padding: 15px;
-            background-color: #fffbe6;
-            border-radius: 8px;
-            color: #faad14;
-            font-size: 13px;
-            line-height: 1.6;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>外呼数据导入工具 - AGI188</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#000;--text:#f5f5f7;--sub:#86868b;--dim:#48484a;--blue:#2997ff;--purple:#bf5af2;--border:#333;--success:#30d158;--warning:#ffd60a;--error:#ff453a}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+
+/* 导航 */
+.nav{position:fixed;top:0;left:0;right:0;z-index:99;background:rgba(0,0,0,0.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(255,255,255,0.04)}
+.nav-in{max-width:960px;margin:0 auto;padding:0 24px;height:48px;display:flex;justify-content:space-between;align-items:center}
+.nav-brand{font-size:16px;font-weight:700;letter-spacing:0.02em;text-decoration:none;background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-r{display:flex;align-items:center;gap:20px;list-style:none}
+.nav-r a{font-size:12px;color:var(--sub);text-decoration:none;transition:color 0.2s}
+.nav-r a:hover{color:var(--text)}
+
+/* 主内容区 */
+.main{max-width:800px;margin:0 auto;padding:100px 24px 80px}
+
+/* 头部 */
+.hero{text-align:center;margin-bottom:48px}
+.hero-icon{font-size:64px;margin-bottom:16px}
+.hero h1{font-size:40px;font-weight:700;letter-spacing:-0.03em;margin-bottom:8px;background:linear-gradient(180deg,#f5f5f7,#a1a1a6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{font-size:17px;color:var(--sub)}
+
+/* 步骤区域 */
+.step-card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:20px;padding:32px;margin-bottom:24px;transition:all 0.3s}
+.step-card:hover{border-color:rgba(41,151,255,0.2)}
+.step-head{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.step-num{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+.step-head h3{font-size:18px;font-weight:600}
+
+/* 上传区域 */
+.upload-zone{border:2px dashed var(--border);border-radius:16px;padding:32px;text-align:center;transition:all 0.3s;cursor:pointer}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--blue);background:rgba(41,151,255,0.06)}
+.upload-icon{font-size:40px;margin-bottom:12px}
+.upload-zone p{font-size:14px;color:var(--sub);margin-top:8px}
+#fileInput{display:none}
+
+/* 选择区域 */
+.select-box{width:100%;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,0.03);color:var(--text);font-size:15px;outline:none;transition:border-color 0.2s}
+.select-box:focus{border-color:var(--blue)}
+
+/* 字段映射表格 */
+.mapping-table{width:100%;border-collapse:collapse;margin-top:12px}
+.mapping-table th,.mapping-table td{padding:12px;text-align:left;border-bottom:1px solid var(--border)}
+.mapping-table th{font-size:12px;color:var(--sub);font-weight:500;text-transform:uppercase;letter-spacing:0.04em}
+.mapping-table select{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:rgba(255,255,255,0.03);color:var(--text);font-size:14px;outline:none}
+.mapping-table select:focus{border-color:var(--blue)}
+
+/* 按钮 */
+.btn{display:inline-block;padding:14px 32px;border:none;border-radius:980px;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;font-size:16px;font-weight:600;cursor:pointer;transition:all 0.3s;letter-spacing:0.02em;width:100%}
+.btn:hover{box-shadow:0 8px 30px rgba(41,151,255,0.25);transform:translateY(-1px)}
+.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+
+/* 状态标签 */
+.tag{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:100px;font-size:12px;font-weight:500}
+.tag.on{background:rgba(48,209,88,0.1);color:var(--success)}
+.tag.warn{background:rgba(255,214,10,0.1);color:var(--warning)}
+.tag.err{background:rgba(255,69,58,0.1);color:var(--error)}
+
+/* 日志区域 */
+#log{width:100%;height:200px;background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:12px;padding:16px;color:var(--text);font-family:'SF Mono','Monaco','Consolas',monospace;font-size:12px;line-height:1.7;resize:vertical;outline:none;white-space:pre-wrap;margin-top:12px}
+
+/* 底部 */
+.foot{text-align:center;padding:40px 24px 48px;border-top:1px solid rgba(255,255,255,0.04)}
+.foot p{font-size:12px;color:var(--dim);letter-spacing:0.02em}
+
+/* 响应式 */
+@media(max-width:768px){
+    .hero h1{font-size:32px}
+    .step-card{padding:24px}
+}
+</style>
 </head>
 <body>
-    <div class="container">
+
+<nav class="nav">
+    <div class="nav-in">
+        <a href="https://www.agi188.work" class="nav-brand">AGI188</a>
+        <ul class="nav-r">
+            <li><a href="https://www.agi188.work#tools">返回工具集</a></li>
+        </ul>
+    </div>
+</nav>
+
+<div class="main">
+    <div class="hero">
+        <div class="hero-icon">📋</div>
         <h1>外呼数据导入工具</h1>
-        <p class="desc">上传每日的注册数据表和用户行为表，自动帮您拆分渠道并生成符合要求的线索导入模板</p>
-        
-        <div class="upload-group">
-            <label for="regFile">1. 上传 注册数据表0405.xlsx</label>
-            <input type="file" id="regFile" accept=".xlsx,.xls">
+        <p>上传原始 Excel → 智能字段映射 → 生成标准导入模板</p>
+    </div>
+
+    <!-- 步骤1：上传 -->
+    <div class="step-card">
+        <div class="step-head">
+            <div class="step-num">1</div>
+            <h3>上传原始 Excel 文件</h3>
         </div>
-        
-        <div class="upload-group">
-            <label for="behaviorFile">2. 上传 用户行为表0405.xlsx</label>
-            <input type="file" id="behaviorFile" accept=".xlsx,.xls">
-        </div>
-
-        <button id="processBtn" onclick="processFiles()">开始处理并下载</button>
-
-        <div id="status"></div>
-
-        <div class="tip">
-            <strong>使用说明：</strong><br>
-            1. 工具会自动识别您电脑今日对应的注册用户列，精准筛选当日新增用户。<br>
-            2. 自动按注册渠道拆分文件，自动填充姓名（手机号后四位）、备注（用户全量浏览课程）等信息。<br>
-            3. 时段会自动根据当前时间判断：6:00-12:00为早上，12:00-14:00为中午，14:00-17:00为下午，17:00-24:00为白天。<br>
-            4. 处理完成后会自动下载各个渠道的独立xlsx模板文件，无需解压即可直接导入使用。
+        <div class="upload-zone" id="uploadZone">
+            <input type="file" id="fileInput" accept=".xlsx,.xls">
+            <div class="upload-icon">📁</div>
+            <div><strong>点击选择文件</strong> 或拖拽到这里</div>
+            <p>支持 .xlsx / .xls 格式</p>
         </div>
     </div>
 
-    <script>
-        // 内置的模板数据 (从原始模板中提取)
-        const TEMPLATE_DATA = {
-            // 导入活动客户模版 - 前3行固定内容：说明、表头、示例
-            templateHeader: [
-                [
-                    "模板说明：\n    1.客户姓名、手机号码为必填项，如果为空则该行无法导入；\n    2.所属省份、所属地市请选择下拉框中的选项；\n    3.填写渠道名称时请注意与系统中名称保持一致，若系统判断不一致则该行无法导入；\n    4.系统自动分配线索名单规则：在此模板中填写了“外呼人账号”优先按照外呼人账号直接分配给对应的人，如果该字段为空，按照市场活动中的线索外呼组织分配，如果线索外呼组织为空，则默认分给模板中填写的外呼组织，如果没填写外呼组织则默认按照省市信息进行分配，如果都没有填写则按照手机号归属地自动分配。",
-                    null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null
-                ],
-                [
-                    "*客户姓名", "*手机号码", "毕业院校", "专业名称", "客户身份", "毕业年份", 
-                    "外呼组织", "所属省份", "所属地市", "参加活动时间", "渠道", "二级渠道", 
-                    "收集人账号", "外呼人账号", "备注", "关键词", "着陆页"
-                ],
-                [
-                    "示例1", "135****2018", "北京***大学", "化学**", "应届生", "2021", 
-                    "北京分校", "北京", "北京", "2018-11-06 00:00:00", "QQ群", "30字内", 
-                    "zjr31220", "zjr31220", "示例请勿删除", "有竞价关键词信息的可以填写", null
-                ]
-            ],
-            // 省市区参照 Sheet
-            provinceRef: [
-                ["北京","天津","河北","山西","内蒙古","辽宁","吉林","黑龙江","上海","江苏","浙江","安徽","福建","江西","山东","河南","湖北","湖南","广东","广西","海南","重庆","四川","贵州","云南","西藏","陕西","甘肃","青海","宁夏","新疆"],
-                ["北京","天津","石家庄","太原","呼和浩特","沈阳","长春","哈尔滨","上海","南京","杭州","合肥","福州","南昌","济南","郑州","武汉","长沙","广州","南宁","海口","重庆","成都","贵阳","昆明","拉萨","西安","兰州","西宁","银川","乌鲁木齐"],
-                [null,null,"唐山","大同","包头","大连","吉林","齐齐哈尔",null,"无锡","宁波","芜湖","厦门","景德镇","青岛","开封","黄石","株洲","韶关","柳州","三亚",null,"自贡","六盘水","曲靖","日喀则","铜川","嘉峪关","海东","石嘴山","克拉玛依"],
-                [null,null,"秦皇岛","阳泉","乌海","鞍山","四平","鸡西",null,"徐州","温州","蚌埠","莆田","萍乡","淄博","洛阳","十堰","湘潭","深圳","桂林","三沙",null,"攀枝花","遵义","玉溪","昌都","宝鸡","金昌","海北","吴忠","吐鲁番"],
-                [null,null,"邯郸","长治","赤峰","抚顺","辽源","鹤岗",null,"常州","嘉兴","淮南","三明","九江","枣庄","平顶山","宜昌","衡阳","珠海","梧州","儋州",null,"泸州","安顺","保山","林芝","咸阳","白银","黄南","固原","哈密"],
-                [null,null,"邢台","晋城","通辽","本溪","通化","双鸭山",null,"苏州","湖州","马鞍山","泉州","新余","东营","安阳","襄阳","邵阳","汕头","北海","五指山",null,"德阳","毕节","昭通","山南","渭南","天水","海南州","中卫","昌吉"]
-            ],
-            // 客户身份 Sheet
-            identityRef: [
-                ["在校生-大一",2029],
-                ["在校生-大二",2028],
-                ["在校生-大三",2027],
-                ["在校生-大四",2026],
-                ["社会待业",null],
-                ["在校生-大五",2026]
-            ]
-        };
+    <!-- 步骤2：字段映射 -->
+    <div class="step-card" id="step2" style="display:none">
+        <div class="step-head">
+            <div class="step-num">2</div>
+            <h3>字段映射配置</h3>
+            <span class="tag on">已识别表头</span>
+        </div>
+        <table class="mapping-table">
+            <thead>
+                <tr>
+                    <th>目标字段（固定）</th>
+                    <th>Excel源列（请选择对应列）</th>
+                </tr>
+            </thead>
+            <tbody id="mappingBody">
+                <!-- 动态生成 -->
+            </tbody>
+        </table>
+    </div>
 
-        // 获取当前日期字符串，用于文件名
-        function getDateStr() {
-            const now = new Date();
-            const y = now.getFullYear();
-            const m = String(now.getMonth() + 1).padStart(2, '0');
-            const d = String(now.getDate()).padStart(2, '0');
-            return `${y}${m}${d}`;
-        }
+    <!-- 步骤3：处理日志 -->
+    <div class="step-card" id="step3" style="display:none">
+        <div class="step-head">
+            <div class="step-num">3</div>
+            <h3>处理日志</h3>
+            <span class="tag warn" id="statusTag">等待处理</span>
+        </div>
+        <textarea id="log" readonly></textarea>
+    </div>
 
-        // 根据当前时间自动判断时段
-        function getTimeSlot() {
-            const hour = new Date().getHours();
-            if (hour >= 6 && hour < 12) {
-                return "早上";
-            } else if (hour >= 12 && hour < 14) {
-                return "中午";
-            } else if (hour >= 14 && hour < 17) {
-                return "下午";
-            } else {
-                // 17:00 - 24:00 以及 0:00-6:00
-                return "白天";
+    <!-- 步骤4：下载 -->
+    <div class="step-card" id="step4" style="display:none">
+        <div class="step-head">
+            <div class="step-num">4</div>
+            <h3>下载结果</h3>
+            <span class="tag on" id="resultTag">处理完成</span>
+        </div>
+        <button class="btn" id="downloadBtn">📥 下载标准导入模板</button>
+    </div>
+
+    <div class="foot">
+        <p>© 2026 AGI188.WORK · 外呼数据导入模板生成器</p>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+<script>
+let rawData = null;
+let headers = [];
+const targetFields = [
+    { key: 'phone', label: '📱 手机号码' },
+    { key: 'name', label: '👤 姓名' },
+    { key: 'gender', label: '⚧️ 性别' },
+    { key: 'age', label: '🎂 年龄' },
+    { key: 'city', label: '🏙️ 所在城市' },
+    { key: 'source', label: '📊 来源渠道' },
+    { key: 'remark', label: '📝 备注' }
+];
+
+// 文件上传
+document.getElementById('fileInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    processFile(file);
+});
+
+// 拖拽上传
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('click', () => document.getElementById('fileInput').click());
+uploadZone.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    this.classList.add('dragover');
+});
+uploadZone.addEventListener('dragleave', function(e) {
+    e.preventDefault();
+    this.classList.remove('dragover');
+});
+uploadZone.addEventListener('drop', function(e) {
+    e.preventDefault();
+    this.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file && (file.name.endsWith('.xlsx') || file.name.endsWith('.xls'))) {
+        processFile(file);
+    }
+});
+
+// 处理文件
+function processFile(file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const workbook = XLSX.read(e.target.result, { type: 'array' });
+            const sheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[sheetName];
+            rawData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+            
+            if (rawData.length > 0) {
+                headers = rawData[0].map(h => String(h || ''));
+                renderMapping();
+                document.getElementById('step2').style.display = 'block';
             }
+        } catch (err) {
+            alert('文件解析失败：' + err.message);
         }
+    };
+    reader.readAsArrayBuffer(file);
+}
 
-        async function processFiles() {
-            const regFileInput = document.getElementById('regFile');
-            const behaviorFileInput = document.getElementById('behaviorFile');
-            const statusEl = document.getElementById('status');
-            const btn = document.getElementById('processBtn');
+// 渲染字段映射
+function renderMapping() {
+    const tbody = document.getElementById('mappingBody');
+    tbody.innerHTML = '';
+    
+    targetFields.forEach((field, index) => {
+        const tr = document.createElement('tr');
+        
+        // 目标字段
+        const td1 = document.createElement('td');
+        td1.textContent = field.label;
+        tr.appendChild(td1);
+        
+        // 源列选择
+        const td2 = document.createElement('td');
+        const select = document.createElement('select');
+        select.dataset.target = field.key;
+        
+        // 添加空选项
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = '—— 跳过此字段 ——';
+        select.appendChild(emptyOpt);
+        
+        // 添加表头选项
+        headers.forEach((h, i) => {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = h || `列${i + 1}`;
+            
+            // 智能匹配
+            const hNorm = String(h).toLowerCase().trim();
+            if (field.key === 'phone' && /手机|电话|phone|mobile|tel/.test(hNorm)) opt.selected = true;
+            if (field.key === 'name' && /姓名|名字|name/.test(hNorm)) opt.selected = true;
+            if (field.key === 'gender' && /性别|男|女/.test(hNorm)) opt.selected = true;
+            if (field.key === 'age' && /年龄/.test(hNorm)) opt.selected = true;
+            if (field.key === 'city' && /城市|地区|所在/.test(hNorm)) opt.selected = true;
+            if (field.key === 'source' && /来源|渠道|source/.test(hNorm)) opt.selected = true;
+            if (field.key === 'remark' && /备注|说明|remark/.test(hNorm)) opt.selected = true;
+            
+            select.appendChild(opt);
+        });
+        
+        td2.appendChild(select);
+        tr.appendChild(td2);
+        tbody.appendChild(tr);
+    });
+    
+    // 添加处理按钮
+    const btnRow = document.createElement('tr');
+    const btnTd = document.createElement('td');
+    btnTd.colSpan = 2;
+    btnTd.style.paddingTop = '20px';
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.textContent = '🚀 开始处理并生成模板';
+    btn.onclick = generateTemplate;
+    btnTd.appendChild(btn);
+    btnRow.appendChild(btnTd);
+    tbody.appendChild(btnRow);
+}
 
-            if (!regFileInput.files[0] || !behaviorFileInput.files[0]) {
-                statusEl.className = 'status-error';
-                statusEl.textContent = '请先上传两个数据文件！';
-                return;
+// 生成模板
+function generateTemplate() {
+    document.getElementById('step3').style.display = 'block';
+    document.getElementById('step4').style.display = 'block';
+    const logEl = document.getElementById('log');
+    const statusTag = document.getElementById('statusTag');
+    statusTag.textContent = '处理中...';
+    logEl.textContent = '✅ 开始处理数据...\n\n';
+    
+    // 获取映射配置
+    const mapping = {};
+    targetFields.forEach(field => {
+        const select = document.querySelector(`select[data-target="${field.key}"]`);
+        if (select.value !== '') {
+            mapping[field.key] = parseInt(select.value);
+        }
+    });
+    
+    logEl.textContent += `📋 字段映射配置：\n`;
+    targetFields.forEach(field => {
+        const mapped = mapping[field.key] !== undefined ? headers[mapping[field.key]] || `列${mapping[field.key] + 1}` : '跳过';
+        logEl.textContent += `   ${field.label} → ${mapped}\n`;
+    });
+    
+    // 处理数据
+    const outputHeaders = targetFields.map(f => f.label.replace(/^.{2}/, ''));
+    const outputData = [outputHeaders];
+    
+    let successCount = 0;
+    let skipCount = 0;
+    
+    for (let i = 1; i < rawData.length; i++) {
+        const row = rawData[i];
+        if (!row) continue;
+        
+        const outputRow = targetFields.map(field => {
+            if (mapping[field.key] !== undefined) {
+                return row[mapping[field.key]] || '';
             }
-
-            btn.disabled = true;
-            statusEl.className = 'status-loading';
-            statusEl.textContent = '正在处理文件，请稍候...';
-
-            try {
-                // 1. 读取用户行为表，构建映射
-                const behaviorData = await readFileAsArrayBuffer(behaviorFileInput.files[0]);
-                const behaviorWB = XLSX.read(behaviorData, { type: 'array' });
-                const behaviorSheet = behaviorWB.Sheets[behaviorWB.SheetNames[0]];
-                const behaviorJson = XLSX.utils.sheet_to_json(behaviorSheet);
-
-                const behaviorMap = {};
-                behaviorJson.forEach(row => {
-                    const phone = row['事件属性\n用户手机号'];
-                    const course = row['事件属性\n课程名称'];
-                    if (phone && course) {
-                        if (!behaviorMap[phone]) {
-                            behaviorMap[phone] = [];
-                        }
-                        // 去重
-                        if(!behaviorMap[phone].includes(course)) {
-                            behaviorMap[phone].push(course);
-                        }
-                    }
-                });
-
-                // 2. 读取注册表
-                const regData = await readFileAsArrayBuffer(regFileInput.files[0]);
-                const regWB = XLSX.read(regData, { type: 'array' });
-                const regSheet = regWB.Sheets[regWB.SheetNames[0]];
-                const regJson = XLSX.utils.sheet_to_json(regSheet);
-
-                // 找到【今天】对应的日期列
-                const now = new Date();
-                const todayY = now.getFullYear();
-                const todayM = String(now.getMonth() + 1).padStart(2, '0');
-                const todayD = String(now.getDate()).padStart(2, '0');
-                const todayColName = `${todayY}-${todayM}-${todayD}`; // 格式: YYYY-MM-DD
-                
-                let todayCol = null;
-                const headers = Object.keys(regJson[0] || {});
-                for (const h of headers) {
-                    if (h === todayColName) {
-                        todayCol = h;
-                        break;
-                    }
-                }
-
-                if (!todayCol) {
-                    throw new Error('在注册数据表中未找到日期列，请检查文件格式是否正确。');
-                }
-                console.log('Today column:', todayCol);
-
-                // 筛选今天列不为0的行
-                const todayUsers = regJson.filter(row => row[todayCol] != 0);
-                console.log('Filtered users:', todayUsers.length);
-
-                if (todayUsers.length === 0) {
-                    throw new Error('未找到今日有注册行为的用户。');
-                }
-
-                // 按渠道分组
-                const channelGroups = {};
-                todayUsers.forEach(user => {
-                    const channel = user['用户属性\n广告推广活动'] || '未知渠道';
-                    if (!channelGroups[channel]) {
-                        channelGroups[channel] = [];
-                    }
-                    channelGroups[channel].push(user);
-                });
-                console.log('Channels:', Object.keys(channelGroups));
-
-                // 逐个生成并下载独立的xlsx文件
-                const dateStr = getDateStr();
-                const timeSlot = getTimeSlot();
-
-                for (const channel in channelGroups) {
-                    const users = channelGroups[channel];
-                    console.log(`Processing channel: ${channel}, users: ${users.length}`);
-
-                    // 生成数据行
-                    const rows = [];
-                    users.forEach(user => {
-                        const phone = user['事件属性\n用户手机号'];
-                        const phoneStr = String(phone);
-                        const name = phoneStr.slice(-4); // 后四位
-                        const courses = behaviorMap[phone] || [];
-                        const remark = courses.join('; ');
-
-                        // 构造行数据，17列
-                        rows.push([
-                            name, phone, 
-                            null, null, null, null, 
-                            "全国营销中心三部", 
-                            null, null, null, null, null, null, null, 
-                            remark, 
-                            null, null
-                        ]);
-                    });
-
-                    // 组装整个Sheet
-                    const fullSheetData = [...TEMPLATE_DATA.templateHeader, ...rows];
-                    const ws = XLSX.utils.aoa_to_sheet(fullSheetData);
-
-                    // 创建Workbook
-                    const wb = XLSX.utils.book_new();
-                    XLSX.utils.book_append_sheet(wb, ws, '导入活动客户模版');
-                    
-                    // 添加辅助Sheet
-                    const wsProvince = XLSX.utils.aoa_to_sheet(TEMPLATE_DATA.provinceRef);
-                    XLSX.utils.book_append_sheet(wb, wsProvince, '省市区参照');
-                    
-                    const wsIdentity = XLSX.utils.aoa_to_sheet(TEMPLATE_DATA.identityRef);
-                    XLSX.utils.book_append_sheet(wb, wsIdentity, '客户身份');
-
-                    // 生成文件名并直接下载
-                    const safeChannel = String(channel).replace(/[\/\\:*?"<>|]/g, '_');
-                    const filename = `线索导入模版_${safeChannel}_${dateStr}_${timeSlot}.xlsx`;
-                    
-                    const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-                    const blob = new Blob([wbout], {type: 'application/octet-stream'});
-                    saveAs(blob, filename);
-                }
-
-                // 更新状态
-                statusEl.className = 'status-success';
-                statusEl.textContent = `处理完成！共处理 ${todayUsers.length} 位用户，拆分为 ${Object.keys(channelGroups).length} 个独立的xlsx文件，已自动为您下载。`;
-
-            } catch (err) {
-                console.error(err);
-                statusEl.className = 'status-error';
-                statusEl.textContent = '处理失败: ' + err.message;
-            } finally {
-                btn.disabled = false;
-            }
+            return '';
+        });
+        
+        // 手机号校验
+        const phoneCol = targetFields.findIndex(f => f.key === 'phone');
+        if (outputRow[phoneCol]) {
+            outputData.push(outputRow);
+            successCount++;
+        } else {
+            skipCount++;
         }
-
-        function readFileAsArrayBuffer(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = e => resolve(e.target.result);
-                reader.onerror = reject;
-                reader.readAsArrayBuffer(file);
-            });
-        }
-    </script>
+    }
+    
+    logEl.textContent += `\n✅ 处理完成！\n\n`;
+    logEl.textContent += `📊 统计信息：\n`;
+    logEl.textContent += `   原始数据行数：${rawData.length - 1}\n`;
+    logEl.textContent += `   成功处理行数：${successCount}\n`;
+    logEl.textContent += `   空号跳过年行数：${skipCount}\n`;
+    
+    statusTag.className = 'tag on';
+    statusTag.textContent = '处理完成';
+    document.getElementById('resultTag').textContent = `共 ${successCount} 条数据`;
+    
+    // 生成 Excel
+    const worksheet = XLSX.utils.aoa_to_sheet(outputData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, '外呼导入模板');
+    
+    document.getElementById('downloadBtn').onclick = function() {
+        XLSX.writeFile(workbook, '外呼导入模板_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+    };
+}
+</script>
 </body>
 </html>

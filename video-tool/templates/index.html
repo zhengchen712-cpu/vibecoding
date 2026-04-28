@@ -1,279 +1,260 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>视频素材生成器 V1.0</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            color: #fff;
-        }
-        .container {
-            max-width: 600px;
-            width: 100%;
-        }
-        .card {
-            background: rgba(255,255,255,0.05);
-            backdrop-filter: blur(10px);
-            border-radius: 20px;
-            padding: 40px;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-        h1 {
-            text-align: center;
-            margin-bottom: 10px;
-            font-size: 28px;
-            background: linear-gradient(90deg, #00d4ff, #7c3aed);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .subtitle {
-            text-align: center;
-            color: #888;
-            margin-bottom: 30px;
-            font-size: 14px;
-        }
-        .input-group {
-            margin-bottom: 20px;
-        }
-        label {
-            display: block;
-            margin-bottom: 10px;
-            font-size: 14px;
-            color: #aaa;
-        }
-        textarea {
-            width: 100%;
-            padding: 16px;
-            background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.15);
-            border-radius: 12px;
-            font-size: 16px;
-            color: #fff;
-            resize: none;
-            height: 100px;
-            outline: none;
-            transition: border-color 0.3s;
-        }
-        textarea:focus {
-            border-color: #00d4ff;
-        }
-        .btn {
-            width: 100%;
-            padding: 16px;
-            background: linear-gradient(90deg, #00d4ff, #7c3aed);
-            border: none;
-            border-radius: 12px;
-            color: #fff;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: opacity 0.3s, transform 0.2s;
-        }
-        .btn:hover {
-            opacity: 0.9;
-            transform: translateY(-2px);
-        }
-        .btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            transform: none;
-        }
-        .status {
-            margin-top: 20px;
-            padding: 16px;
-            background: rgba(0,212,255,0.1);
-            border-radius: 12px;
-            display: none;
-        }
-        .status.active {
-            display: block;
-        }
-        .log {
-            font-size: 13px;
-            line-height: 1.8;
-            color: #aaa;
-        }
-        .log-item {
-            margin-bottom: 8px;
-        }
-        .log-item.success {
-            color: #4ade80;
-        }
-        .log-item.process {
-            color: #00d4ff;
-        }
-        .tips {
-            margin-top: 20px;
-            padding: 16px;
-            background: rgba(255,255,255,0.03);
-            border-radius: 12px;
-            font-size: 13px;
-            color: #666;
-            line-height: 1.6;
-        }
-        .tips strong {
-            color: #888;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI视频素材生成器 - AGI188</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#000;--text:#f5f5f7;--sub:#86868b;--dim:#48484a;--blue:#2997ff;--purple:#bf5af2;--border:#333;--success:#30d158}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+
+/* 导航 */
+.nav{position:fixed;top:0;left:0;right:0;z-index:99;background:rgba(0,0,0,0.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(255,255,255,0.04)}
+.nav-in{max-width:960px;margin:0 auto;padding:0 24px;height:48px;display:flex;justify-content:space-between;align-items:center}
+.nav-brand{font-size:16px;font-weight:700;letter-spacing:0.02em;text-decoration:none;background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-r{display:flex;align-items:center;gap:20px;list-style:none}
+.nav-r a{font-size:12px;color:var(--sub);text-decoration:none;transition:color 0.2s}
+.nav-r a:hover{color:var(--text)}
+
+/* 主内容区 */
+.main{max-width:700px;margin:0 auto;padding:100px 24px 80px}
+
+/* 头部 */
+.hero{text-align:center;margin-bottom:48px}
+.hero-icon{font-size:64px;margin-bottom:16px}
+.hero h1{font-size:40px;font-weight:700;letter-spacing:-0.03em;margin-bottom:8px;background:linear-gradient(180deg,#f5f5f7,#a1a1a6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{font-size:17px;color:var(--sub)}
+
+/* 卡片 */
+.card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:20px;padding:32px;margin-bottom:24px;transition:all 0.3s}
+.card:hover{border-color:rgba(41,151,255,0.2)}
+.card-head{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.card-icon{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--purple),0.1);display:flex;align-items:center;justify-content:center;font-size:18px}
+.card-head h3{font-size:18px;font-weight:600}
+
+/* 输入框 */
+textarea{width:100%;padding:16px;background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:12px;font-size:15px;color:var(--text);resize:vertical;min-height:100px;outline:none;transition:border-color 0.2s;font-family:inherit}
+textarea:focus{border-color:var(--blue)}
+textarea::placeholder{color:var(--dim)}
+
+/* 按钮 */
+.btn{width:100%;padding:16px;border:none;border-radius:980px;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;font-size:16px;font-weight:600;cursor:pointer;transition:all 0.3s;letter-spacing:0.02em;margin-top:8px}
+.btn:hover{box-shadow:0 8px 30px rgba(41,151,255,0.25);transform:translateY(-1px)}
+.btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+
+/* 标签 */
+.tag{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:100px;font-size:11px;font-weight:500}
+.tag.on{background:rgba(48,209,88,0.1);color:var(--success)}
+.tag.processing{background:rgba(41,151,255,0.1);color:var(--blue)}
+
+/* 文案卡片 */
+.script-card{background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:12px}
+.script-card .num{display:inline-block;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--purple));text-align:center;line-height:26px;font-size:12px;font-weight:700;margin-right:10px}
+.script-card .label{font-size:12px;color:var(--sub);margin-bottom:6px}
+.script-card .text{font-size:14px;line-height:1.7}
+
+/* 步骤状态 */
+.step{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+.step:last-child{border-bottom:none}
+.step-icon{width:24px;font-size:16px}
+.step-text{flex:1;font-size:14px}
+.step-status{font-size:12px;color:var(--sub)}
+.step.done .step-status{color:var(--success)}
+
+/* 底部 */
+.foot{text-align:center;padding:40px 24px 48px;border-top:1px solid rgba(255,255,255,0.04)}
+.foot p{font-size:12px;color:var(--dim);letter-spacing:0.02em}
+
+/* 加载动画 */
+.loading{display:inline-block;width:14px;height:14px;border:2px solid var(--sub);border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* 响应式 */
+@media(max-width:768px){
+    .hero h1{font-size:32px}
+    .card{padding:24px}
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <div class="card">
-            <h1>🎬 视频素材生成器</h1>
-            <p class="subtitle">输入话题 → AI生成文案+配音+配图 → 输出剪映工程包</p>
-            
-            <div class="input-group">
-                <label>请输入视频话题</label>
-                <textarea id="topic" placeholder="例如：周濂《西方哲学智慧》第一章：什么是哲学"></textarea>
+
+<nav class="nav">
+    <div class="nav-in">
+        <a href="https://www.agi188.work" class="nav-brand">AGI188</a>
+        <ul class="nav-r">
+            <li><a href="https://www.agi188.work#tools">返回工具集</a></li>
+        </ul>
+    </div>
+</nav>
+
+<div class="main">
+    <div class="hero">
+        <div class="hero-icon">🎬</div>
+        <h1>AI视频素材生成器</h1>
+        <p>输入话题 → 生成5层结构化文案 → AI配音 → 剪映工程包一键下载</p>
+    </div>
+
+    <!-- 输入区域 -->
+    <div class="card">
+        <div class="card-head">
+            <div class="card-icon">💡</div>
+            <h3>输入视频话题</h3>
+        </div>
+        <textarea id="topicInput" placeholder="例如：沉没成本谬误、如何提升认知、幸存者偏差、达克效应..."></textarea>
+        <button class="btn" id="generateBtn" onclick="generate()">🚀 开始生成</button>
+    </div>
+
+    <!-- 处理进度 -->
+    <div class="card" id="progressCard" style="display:none">
+        <div class="card-head">
+            <div class="card-icon">⏳</div>
+            <h3>处理进度</h3>
+            <span class="tag processing" id="statusTag"><span class="loading"></span> 生成中</span>
+        </div>
+        <div id="steps">
+            <div class="step" id="step1">
+                <div class="step-icon">📝</div>
+                <div class="step-text">生成5层结构化文案</div>
+                <div class="step-status">等待中</div>
             </div>
-            
-            <div class="input-group">
-                <label>选择配音音色</label>
-                <select id="voiceSelect" style="width:100%;padding:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;font-size:14px;outline:none">
-                    <option value="zh-CN-XiaoyiNeural">温柔知性女声（推荐）</option>
-                    <option value="zh-CN-XiaoxiaoNeural">活泼甜美女声</option>
-                    <option value="zh-CN-YunxiNeural">稳重知性男声</option>
-                    <option value="zh-CN-YunjianNeural">新闻播报男声</option>
-                    <option value="zh-CN-YunyangNeural">温暖播音男声</option>
-                </select>
+            <div class="step" id="step2">
+                <div class="step-icon">🎙️</div>
+                <div class="step-text">AI语音合成（5条配音）</div>
+                <div class="step-status">等待中</div>
             </div>
-            
-            <button class="btn" id="generateBtn" onclick="generate()">🚀 开始生成</button>
-            
-            <div class="status" id="status">
-                <div class="log" id="log"></div>
+            <div class="step" id="step3">
+                <div class="step-icon">🖼️</div>
+                <div class="step-text">生成素材封面</div>
+                <div class="step-status">等待中</div>
             </div>
-            
-            <div class="tips">
-                <strong>💡 使用说明：</strong><br>
-                1. 输入你想做的视频话题<br>
-                2. AI自动生成5段式文案脚本<br>
-                3. 自动生成AI配音（5段）<br>
-                4. 自动生成5张配图<br>
-                5. 打包成ZIP下载，导入剪映直接使用
+            <div class="step" id="step4">
+                <div class="step-icon">📦</div>
+                <div class="step-text">打包剪映工程文件</div>
+                <div class="step-status">等待中</div>
             </div>
         </div>
     </div>
 
-    <script>
-        let sessionId = null;
+    <!-- 文案预览 -->
+    <div class="card" id="scriptCard" style="display:none">
+        <div class="card-head">
+            <div class="card-icon">📄</div>
+            <h3>生成的文案</h3>
+            <span class="tag on">5层结构</span>
+        </div>
+        <div id="scriptResult"></div>
+    </div>
 
-        function addLog(text, type = 'process') {
-            const log = document.getElementById('log');
-            const item = document.createElement('div');
-            item.className = `log-item ${type}`;
-            item.textContent = text;
-            log.appendChild(item);
-            log.scrollTop = log.scrollHeight;
-        }
+    <!-- 下载区域 -->
+    <div class="card" id="downloadCard" style="display:none">
+        <div class="card-head">
+            <div class="card-icon">📥</div>
+            <h3>下载结果</h3>
+            <span class="tag on" id="totalTime">总时长</span>
+        </div>
+        <button class="btn" onclick="download()">📦 下载剪映工程 ZIP 包</button>
+        <p style="font-size:12px;color:var(--sub);text-align:center;margin-top:16px">
+            💡 下载后解压，用剪映软件打开即可直接使用，包含精确时间轴和分层素材
+        </p>
+    </div>
 
-        async function generate() {
-            const topic = document.getElementById('topic').value.trim();
-            if (!topic) {
-                alert('请输入话题');
-                return;
-            }
+    <div class="foot">
+        <p>© 2026 AGI188.WORK · AI视频素材生成器 V1.0</p>
+    </div>
+</div>
 
-            const btn = document.getElementById('generateBtn');
-            const status = document.getElementById('status');
+<script>
+let sessionId = null;
+
+async function generate() {
+    const topic = document.getElementById('topicInput').value.trim();
+    if (!topic) {
+        alert('请输入视频话题');
+        return;
+    }
+
+    document.getElementById('progressCard').style.display = 'block';
+    document.getElementById('scriptCard').style.display = 'none';
+    document.getElementById('downloadCard').style.display = 'none';
+    document.getElementById('generateBtn').disabled = true;
+
+    // 轮询进度
+    const poll = setInterval(async () => {
+        if (!sessionId) return;
+        try {
+            const res = await fetch(`/status/${sessionId}`);
+            const data = await res.json();
             
-            btn.disabled = true;
-            status.classList.add('active');
-            document.getElementById('log').innerHTML = '';
-            sessionId = null;
+            // 更新步骤状态
+            ['script', 'tts', 'images', 'package'].forEach((step, i) => {
+                const el = document.getElementById(`step${i + 1}`);
+                const statusEl = el.querySelector('.step-status');
+                if (data.progress[step]) {
+                    el.classList.add('done');
+                    statusEl.textContent = '✅ 完成';
+                }
+            });
 
-            try {
-                const voice = document.getElementById('voiceSelect').value;
-                const voiceName = document.getElementById('voiceSelect').options[document.getElementById('voiceSelect').selectedIndex].text;
-                addLog(`🎤 使用音色：${voiceName}`);
+            if (data.status === 'done') {
+                clearInterval(poll);
+                document.getElementById('statusTag').className = 'tag on';
+                document.getElementById('statusTag').textContent = '✅ 全部完成';
+                document.getElementById('generateBtn').disabled = false;
                 
-                // ==================== 步骤1：生成文案 ====================
-                addLog('\n📝 步骤 1/4：正在生成5层文案脚本...');
-                const scriptResp = await fetch('/api/script', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ topic, voice })
-                });
-                if (!scriptResp.ok) throw new Error('文案生成失败');
-                
-                const scriptData = await scriptResp.json();
-                sessionId = scriptData.session_id;
-                addLog('✅ 文案生成完成', 'success');
-                scriptData.script.forEach((text, i) => {
-                    addLog(`   第${i+1}段：${text.substring(0, 30)}...`);
-                });
-
-                // ==================== 步骤2：生成配音 ====================
-                addLog('\n🎤 步骤 2/4：正在生成AI配音...');
-                for (let i = 0; i < 5; i++) {
-                    addLog(`   生成第${i+1}/5段配音...`);
-                    const audioResp = await fetch('/api/audio', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ session_id: sessionId, index: i })
+                // 显示文案
+                if (data.script) {
+                    const lines = data.script.split('\n').filter(l => l.trim());
+                    const labels = ['引入层', '概念层', '案例层', '映射层', '升华层'];
+                    let html = '';
+                    lines.forEach((line, i) => {
+                        if (line && labels[i]) {
+                            html += `<div class="script-card"><div class="label"><span class="num">${i + 1}</span>${labels[i]}</div><div class="text">${line}</div></div>`;
+                        }
                     });
-                    if (!audioResp.ok) throw new Error(`第${i+1}段配音生成失败`);
-                    addLog(`   ✅ 第${i+1}段配音完成`, 'success');
+                    document.getElementById('scriptResult').innerHTML = html;
+                    document.getElementById('scriptCard').style.display = 'block';
                 }
 
-                // ==================== 步骤3：生成配图 ====================
-                addLog('\n🎨 步骤 3/4：正在生成水墨风格配图...');
-                for (let i = 0; i < 5; i++) {
-                    addLog(`   生成第${i+1}/5张配图...`);
-                    const imgResp = await fetch('/api/image', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ session_id: sessionId, index: i })
-                    });
-                    if (!imgResp.ok) {
-                        addLog(`   ⚠️ 第${i+1}张图生成失败，复用前一张`, 'warn');
-                    } else {
-                        addLog(`   ✅ 第${i+1}张配图完成`, 'success');
-                    }
-                }
-
-                // ==================== 步骤4：打包下载 ====================
-                addLog('\n📦 步骤 4/4：正在打包工程文件...');
-                const packResp = await fetch('/api/pack', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ session_id: sessionId })
-                });
-                if (!packResp.ok) throw new Error('打包失败');
-
-                // 下载文件
-                const blob = await packResp.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `${topic}_视频工程.zip`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                window.URL.revokeObjectURL(url);
-
-                addLog('\n🎉 全部完成！视频素材包已下载', 'success');
-
-            } catch (err) {
-                addLog('\n❌ 出错：' + err.message, 'error');
-                console.error(err);
-            } finally {
-                btn.disabled = false;
+                // 显示下载
+                document.getElementById('totalTime').textContent = `总时长 ${data.totalDuration}`;
+                document.getElementById('downloadCard').style.display = 'block';
+            } else if (data.status === 'error') {
+                clearInterval(poll);
+                alert('生成失败：' + data.error);
+                document.getElementById('generateBtn').disabled = false;
             }
-        }
-    </script>
+        } catch (e) {}
+    }, 1000);
+
+    // 开始生成
+    try {
+        const res = await fetch('/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ topic })
+        });
+        const data = await res.json();
+        sessionId = data.session_id;
+    } catch (e) {
+        clearInterval(poll);
+        alert('请求失败');
+        document.getElementById('generateBtn').disabled = false;
+    }
+}
+
+async function download() {
+    if (!sessionId) return;
+    window.location.href = `/download/${sessionId}`;
+}
+
+// 回车快捷生成
+document.getElementById('topicInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        generate();
+    }
+});
+</script>
 </body>
 </html>
