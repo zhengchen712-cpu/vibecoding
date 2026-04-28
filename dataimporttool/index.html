@@ -34,12 +34,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
 .step-num{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
 .step-head h3{font-size:18px;font-weight:600}
 
-/* 上传区域 */
-.upload-zone{border:2px dashed var(--border);border-radius:16px;padding:32px;text-align:center;transition:all 0.3s;cursor:pointer}
+/* 双上传区域 */
+.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:768px){.upload-grid{grid-template-columns:1fr}}
+.upload-zone{border:2px dashed var(--border);border-radius:16px;padding:28px;text-align:center;transition:all 0.3s;cursor:pointer}
 .upload-zone:hover,.upload-zone.dragover{border-color:var(--blue);background:rgba(41,151,255,0.06)}
-.upload-icon{font-size:40px;margin-bottom:12px}
-.upload-zone p{font-size:14px;color:var(--sub);margin-top:8px}
-#fileInput{display:none}
+.upload-zone.ready{border-color:var(--success);background:rgba(48,209,88,0.06)}
+.upload-icon{font-size:36px;margin-bottom:10px}
+.upload-zone .title{font-size:15px;font-weight:600;margin-bottom:6px}
+.upload-zone .filename{font-size:12px;color:var(--success);margin-top:8px}
+.upload-zone p{font-size:13px;color:var(--sub);margin-top:4px}
+.file-input{display:none}
 
 /* 选择区域 */
 .select-box{width:100%;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,0.03);color:var(--text);font-size:15px;outline:none;transition:border-color 0.2s}
@@ -92,20 +97,32 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
     <div class="hero">
         <div class="hero-icon">📋</div>
         <h1>外呼数据导入工具</h1>
-        <p>上传原始 Excel → 智能字段映射 → 生成标准导入模板</p>
+        <p>上传原始数据 + 标准模板 → 智能字段映射 → 生成标准导入模板</p>
     </div>
 
-    <!-- 步骤1：上传 -->
+    <!-- 步骤1：双文件上传 -->
     <div class="step-card">
         <div class="step-head">
             <div class="step-num">1</div>
-            <h3>上传原始 Excel 文件</h3>
+            <h3>上传两个 Excel 文件</h3>
         </div>
-        <div class="upload-zone" id="uploadZone">
-            <input type="file" id="fileInput" accept=".xlsx,.xls">
-            <div class="upload-icon">📁</div>
-            <div><strong>点击选择文件</strong> 或拖拽到这里</div>
-            <p>支持 .xlsx / .xls 格式</p>
+        <div class="upload-grid">
+            <!-- 文件A：原始数据 -->
+            <div class="upload-zone" id="uploadZoneA">
+                <input type="file" id="fileInputA" accept=".xlsx,.xls" class="file-input">
+                <div class="upload-icon">📄</div>
+                <div class="title">A. 原始数据文件</div>
+                <p>待清洗的外呼数据</p>
+                <div class="filename" id="filenameA"></div>
+            </div>
+            <!-- 文件B：标准模板 -->
+            <div class="upload-zone" id="uploadZoneB">
+                <input type="file" id="fileInputB" accept=".xlsx,.xls" class="file-input">
+                <div class="upload-icon">📋</div>
+                <div class="title">B. 标准模板文件</div>
+                <p>目标导入格式参考</p>
+                <div class="filename" id="filenameB"></div>
+            </div>
         </div>
     </div>
 
@@ -114,13 +131,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
         <div class="step-head">
             <div class="step-num">2</div>
             <h3>字段映射配置</h3>
-            <span class="tag on">已识别表头</span>
+            <span class="tag on">已识别双文件表头</span>
         </div>
         <table class="mapping-table">
             <thead>
                 <tr>
-                    <th>目标字段（固定）</th>
-                    <th>Excel源列（请选择对应列）</th>
+                    <th>标准模板列（目标）</th>
+                    <th>原始数据列（源）</th>
                 </tr>
             </thead>
             <tbody id="mappingBody">
@@ -157,59 +174,67 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
 <script>
-let rawData = null;
-let headers = [];
-const targetFields = [
-    { key: 'phone', label: '📱 手机号码' },
-    { key: 'name', label: '👤 姓名' },
-    { key: 'gender', label: '⚧️ 性别' },
-    { key: 'age', label: '🎂 年龄' },
-    { key: 'city', label: '🏙️ 所在城市' },
-    { key: 'source', label: '📊 来源渠道' },
-    { key: 'remark', label: '📝 备注' }
-];
+let rawDataA = null;
+let rawDataB = null;
+let headersA = [];
+let headersB = [];
 
-// 文件上传
-document.getElementById('fileInput').addEventListener('change', function(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    processFile(file);
-});
+// 拖拽上传绑定
+function bindUpload(zoneId, inputId, filenameId, dataVar, headersVar) {
+    const zone = document.getElementById(zoneId);
+    const input = document.getElementById(inputId);
+    const filenameEl = document.getElementById(filenameId);
+    
+    zone.addEventListener('click', () => input.click());
+    
+    input.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        processExcelFile(file, dataVar, headersVar, filenameEl, zone);
+    });
+    
+    zone.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        this.classList.add('dragover');
+    });
+    zone.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        this.classList.remove('dragover');
+    });
+    zone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.classList.remove('dragover');
+        const file = e.dataTransfer.files[0];
+        if (file && (file.name.endsWith('.xlsx') || file.name.endsWith('.xls'))) {
+            processExcelFile(file, dataVar, headersVar, filenameEl, zone);
+        }
+    });
+}
 
-// 拖拽上传
-const uploadZone = document.getElementById('uploadZone');
-uploadZone.addEventListener('click', () => document.getElementById('fileInput').click());
-uploadZone.addEventListener('dragover', function(e) {
-    e.preventDefault();
-    this.classList.add('dragover');
-});
-uploadZone.addEventListener('dragleave', function(e) {
-    e.preventDefault();
-    this.classList.remove('dragover');
-});
-uploadZone.addEventListener('drop', function(e) {
-    e.preventDefault();
-    this.classList.remove('dragover');
-    const file = e.dataTransfer.files[0];
-    if (file && (file.name.endsWith('.xlsx') || file.name.endsWith('.xls'))) {
-        processFile(file);
-    }
-});
-
-// 处理文件
-function processFile(file) {
+// 处理单个Excel文件
+function processExcelFile(file, dataVar, headersVar, filenameEl, zone) {
     const reader = new FileReader();
     reader.onload = function(e) {
         try {
             const workbook = XLSX.read(e.target.result, { type: 'array' });
             const sheetName = workbook.SheetNames[0];
             const worksheet = workbook.Sheets[sheetName];
-            rawData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+            const data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
             
-            if (rawData.length > 0) {
-                headers = rawData[0].map(h => String(h || ''));
-                renderMapping();
-                document.getElementById('step2').style.display = 'block';
+            if (dataVar === 'A') {
+                rawDataA = data;
+                headersA = data[0].map(h => String(h || ''));
+            } else {
+                rawDataB = data;
+                headersB = data[0].map(h => String(h || ''));
+            }
+            
+            filenameEl.textContent = '✅ ' + file.name;
+            zone.classList.add('ready');
+            
+            // 两个文件都上传完成了，进入映射步骤
+            if (rawDataA && rawDataB) {
+                setTimeout(() => renderMapping(), 300);
             }
         } catch (err) {
             alert('文件解析失败：' + err.message);
@@ -218,23 +243,30 @@ function processFile(file) {
     reader.readAsArrayBuffer(file);
 }
 
-// 渲染字段映射
+// 绑定两个上传区域
+bindUpload('uploadZoneA', 'fileInputA', 'filenameA', 'A');
+bindUpload('uploadZoneB', 'fileInputB', 'filenameB', 'B');
+
+// 渲染字段映射表
 function renderMapping() {
+    document.getElementById('step2').style.display = 'block';
     const tbody = document.getElementById('mappingBody');
     tbody.innerHTML = '';
     
-    targetFields.forEach((field, index) => {
+    // 以标准模板的列为目标
+    headersB.forEach((targetHeader, index) => {
         const tr = document.createElement('tr');
         
-        // 目标字段
+        // 目标列（标准模板的列）
         const td1 = document.createElement('td');
-        td1.textContent = field.label;
+        td1.textContent = targetHeader || `列${index + 1}`;
+        td1.style.fontWeight = '600';
         tr.appendChild(td1);
         
-        // 源列选择
+        // 源列选择器（来自原始数据的列）
         const td2 = document.createElement('td');
         const select = document.createElement('select');
-        select.dataset.target = field.key;
+        select.dataset.targetIndex = index;
         
         // 添加空选项
         const emptyOpt = document.createElement('option');
@@ -242,21 +274,18 @@ function renderMapping() {
         emptyOpt.textContent = '—— 跳过此字段 ——';
         select.appendChild(emptyOpt);
         
-        // 添加表头选项
-        headers.forEach((h, i) => {
+        // 添加原始数据的所有列作为选项
+        headersA.forEach((h, i) => {
             const opt = document.createElement('option');
             opt.value = i;
             opt.textContent = h || `列${i + 1}`;
             
-            // 智能匹配
+            // 智能匹配：名称相似就自动选中
             const hNorm = String(h).toLowerCase().trim();
-            if (field.key === 'phone' && /手机|电话|phone|mobile|tel/.test(hNorm)) opt.selected = true;
-            if (field.key === 'name' && /姓名|名字|name/.test(hNorm)) opt.selected = true;
-            if (field.key === 'gender' && /性别|男|女/.test(hNorm)) opt.selected = true;
-            if (field.key === 'age' && /年龄/.test(hNorm)) opt.selected = true;
-            if (field.key === 'city' && /城市|地区|所在/.test(hNorm)) opt.selected = true;
-            if (field.key === 'source' && /来源|渠道|source/.test(hNorm)) opt.selected = true;
-            if (field.key === 'remark' && /备注|说明|remark/.test(hNorm)) opt.selected = true;
+            const tNorm = String(targetHeader).toLowerCase().trim();
+            if (hNorm && tNorm && (hNorm.includes(tNorm) || tNorm.includes(hNorm))) {
+                opt.selected = true;
+            }
             
             select.appendChild(opt);
         });
@@ -273,7 +302,7 @@ function renderMapping() {
     btnTd.style.paddingTop = '20px';
     const btn = document.createElement('button');
     btn.className = 'btn';
-    btn.textContent = '🚀 开始处理并生成模板';
+    btn.textContent = '🚀 开始转换并生成模板';
     btn.onclick = generateTemplate;
     btnTd.appendChild(btn);
     btnRow.appendChild(btnTd);
@@ -287,56 +316,53 @@ function generateTemplate() {
     const logEl = document.getElementById('log');
     const statusTag = document.getElementById('statusTag');
     statusTag.textContent = '处理中...';
-    logEl.textContent = '✅ 开始处理数据...\n\n';
+    logEl.textContent = '✅ 开始转换数据...\n\n';
     
     // 获取映射配置
-    const mapping = {};
-    targetFields.forEach(field => {
-        const select = document.querySelector(`select[data-target="${field.key}"]`);
+    const mapping = {};  // 目标列索引 -> 源列索引
+    document.querySelectorAll('select[data-target-index]').forEach(select => {
         if (select.value !== '') {
-            mapping[field.key] = parseInt(select.value);
+            mapping[select.dataset.targetIndex] = parseInt(select.value);
         }
     });
     
-    logEl.textContent += `📋 字段映射配置：\n`;
-    targetFields.forEach(field => {
-        const mapped = mapping[field.key] !== undefined ? headers[mapping[field.key]] || `列${mapping[field.key] + 1}` : '跳过';
-        logEl.textContent += `   ${field.label} → ${mapped}\n`;
+    logEl.textContent += `📋 字段映射关系（目标 → 源）：\n`;
+    headersB.forEach((targetHeader, targetIdx) => {
+        const sourceIdx = mapping[targetIdx];
+        const mapped = sourceIdx !== undefined ? (headersA[sourceIdx] || `列${sourceIdx + 1}`) : '跳过';
+        logEl.textContent += `   ${targetHeader || `列${targetIdx + 1}`} → ${mapped}\n`;
     });
     
-    // 处理数据
-    const outputHeaders = targetFields.map(f => f.label.replace(/^.{2}/, ''));
-    const outputData = [outputHeaders];
-    
+    // 转换数据
+    const outputData = [headersB];  // 第一行是标准模板的表头
     let successCount = 0;
     let skipCount = 0;
     
-    for (let i = 1; i < rawData.length; i++) {
-        const row = rawData[i];
-        if (!row) continue;
+    // 遍历原始数据（跳过表头）
+    for (let i = 1; i < rawDataA.length; i++) {
+        const sourceRow = rawDataA[i];
+        if (!sourceRow) continue;
         
-        const outputRow = targetFields.map(field => {
-            if (mapping[field.key] !== undefined) {
-                return row[mapping[field.key]] || '';
-            }
-            return '';
+        // 按照映射关系生成目标行
+        const targetRow = headersB.map((_, targetIdx) => {
+            const sourceIdx = mapping[targetIdx];
+            return sourceIdx !== undefined ? (sourceRow[sourceIdx] || '') : '';
         });
         
-        // 手机号校验
-        const phoneCol = targetFields.findIndex(f => f.key === 'phone');
-        if (outputRow[phoneCol]) {
-            outputData.push(outputRow);
+        // 简单校验：至少有一列有数据
+        if (targetRow.some(cell => cell && String(cell).trim())) {
+            outputData.push(targetRow);
             successCount++;
         } else {
             skipCount++;
         }
     }
     
-    logEl.textContent += `\n✅ 处理完成！\n\n`;
+    logEl.textContent += `\n✅ 转换完成！\n\n`;
     logEl.textContent += `📊 统计信息：\n`;
-    logEl.textContent += `   原始数据行数：${rawData.length - 1}\n`;
-    logEl.textContent += `   成功处理行数：${successCount}\n`;
-    logEl.textContent += `   空号跳过年行数：${skipCount}\n`;
+    logEl.textContent += `   原始数据行数：${rawDataA.length - 1}\n`;
+    logEl.textContent += `   成功转换行数：${successCount}\n`;
+    logEl.textContent += `   空行跳过行数：${skipCount}\n`;
     
     statusTag.className = 'tag on';
     statusTag.textContent = '处理完成';
@@ -345,10 +371,10 @@ function generateTemplate() {
     // 生成 Excel
     const worksheet = XLSX.utils.aoa_to_sheet(outputData);
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, '外呼导入模板');
+    XLSX.utils.book_append_sheet(workbook, worksheet, '导入模板');
     
     document.getElementById('downloadBtn').onclick = function() {
-        XLSX.writeFile(workbook, '外呼导入模板_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+        XLSX.writeFile(workbook, '标准导入模板_' + new Date().toISOString().slice(0, 10) + '.xlsx');
     };
 }
 </script>
