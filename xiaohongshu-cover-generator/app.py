@@ -87,7 +87,8 @@ def generate_xiaohongshu_content(article_text):
             "model": "abab6.5-chat",
             "messages": [{"role": "user", "content": prompt}],
             "temperature": 0.7,
-            "max_tokens": 2000
+            "max_tokens": 2000,
+            "stream": False
         }
         response = requests.post(MINIMAX_MODEL_ENDPOINT, headers=headers, json=data, timeout=60)
         print(f"API URL: {MINIMAX_MODEL_ENDPOINT}")
