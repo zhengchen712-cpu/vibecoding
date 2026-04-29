@@ -271,7 +271,8 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;bac
     <button class="g-nav-btn" data-p="t1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 4-6"/></svg>商机分析</button>
     <button class="g-nav-btn" data-p="t2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>投放筛选</button>
   </div>
-  <div class="g-right">
+  <div class="g-right" id="gRight">
+    <span id="gRight-tools"></span>
     <a href="https://www.agi188.work#tools" target="_blank" style="text-decoration:none">
       <button class="g-nav-btn" style="gap:6px">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
@@ -330,9 +331,10 @@ function goHome(){goPage('home')}
 document.querySelectorAll('.g-nav-btn').forEach(b=>b.addEventListener('click',()=>goPage(b.dataset.p)));
 
 function updateGRight(){
-  const el=document.getElementById('gRight');
+  const el=document.getElementById('gRight-tools');
+  if(!el) return;
   if(curPage==='t1'&&T1.result){
-    el.innerHTML=`<button class="t1-btn t1-btn-p" onclick="T1.exportExcel()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>导出 Excel</button><button class="t1-btn" onclick="T1.reset()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>重新上传</button>`;
+    el.innerHTML=`<button class="t1-btn t1-btn-p" onclick="T1.exportExcel()" style="margin-right:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>导出 Excel</button><button class="t1-btn" onclick="T1.reset()" style="margin-right:8px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>重新上传</button>`;
   } else el.innerHTML='';
 }
 
