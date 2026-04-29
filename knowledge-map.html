@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的知识资产全景图 - AGI188</title>
+<style>
+* {box-sizing: border-box; margin: 0; padding: 0}
+:root {
+    --bg: #000;
+    --text: #f5f5f7;
+    --sub: #86868b;
+    --blue: #2997ff;
+    --purple: #bf5af2;
+    --green: #30d158;
+    --yellow: #ffd60a;
+    --orange: #ff9f0a;
+    --border: rgba(255,255,255,0.08);
+    --card-bg: rgba(255,255,255,0.04);
+}
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 60px 24px 100px;
+    -webkit-font-smoothing: antialiased;
+}
+h1 {
+    font-size: 48px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    text-align: center;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+}
+.subtitle {
+    text-align: center;
+    color: var(--sub);
+    font-size: 18px;
+    margin-bottom: 60px;
+}
+.section {
+    max-width: 1200px;
+    margin: 0 auto 56px;
+}
+.section-title {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.section-icon {
+    font-size: 28px;
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+.card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    transition: all 0.3s ease;
+}
+.card:hover {
+    border-color: var(--purple);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 60px rgba(191,90,242,0.15);
+}
+.card-icon {
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+.card-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+.card-desc {
+    color: var(--sub);
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 16px;
+}
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.status-done {
+    background: rgba(48,209,88,0.15);
+    color: var(--green);
+}
+.status-doing {
+    background: rgba(255,214,10,0.15);
+    color: var(--yellow);
+}
+.status-todo {
+    background: rgba(255,159,10,0.15);
+    color: var(--orange);
+}
+.meta {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--sub);
+}
+.tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.06);
+    padding: 4px 8px;
+    border-radius: 6px;
+    margin-right: 6px;
+    margin-bottom: 6px;
+    font-size: 11px;
+}
+.summary {
+    max-width: 1200px;
+    margin: 0 auto 40px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+.summary-card {
+    text-align: center;
+    padding: 24px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+.summary-num {
+    font-size: 40px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.summary-label {
+    font-size: 14px;
+    color: var(--sub);
+    margin-top: 4px;
+}
+@media (max-width: 768px) {
+    h1 {font-size: 32px}
+    .summary {grid-template-columns: repeat(2, 1fr)}
+}
+</style>
+</head>
+<body>
+<h1>🗺️ 我的知识资产全景图</h1>
+<p class="subtitle">All My Assets in One Place</p>
+
+<div class="summary">
+    <div class="summary-card">
+        <div class="summary-num">6</div>
+        <div class="summary-label">在线工具</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-num">11+</div>
+        <div class="summary-label">卡片笔记</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-num">5</div>
+        <div class="summary-label">核心领域</div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-num">100+</div>
+        <div class="summary-label">素材储备</div>
+    </div>
+</div>
+
+<div class="section">
+    <div class="section-title">
+        <span class="section-icon">🚀</span>
+        创业项目：北漂来津就业服务
+    </div>
+    <div class="grid">
+        <div class="card">
+            <div class="card-icon">🎨</div>
+            <div class="card-title">小红书图文生成器</div>
+            <div class="card-desc">封面生成 + 爆款文案生成，双Tab一站式</div>
+            <span class="status status-done">✅ 已部署</span>
+            <div class="meta">cover.agi188.work · 双API架构</div>
+        </div>
+        <div class="card">
+            <div class="card-icon">📊</div>
+            <div class="card-title">商机数据自动处理</div>
+            <div class="card-desc">9步数据清洗，价格智能匹配，Excel一键导出</div>
+            <span class="status status-done">✅ 已部署</span>
+            <div class="meta">data.agi188.work · 纯前端实现</div>
+        </div>
+        <div class="card">
+            <div class="card-icon">📋</div>
+            <div class="card-title">线索导入模板生成器</div>
+            <div class="card-desc">双文件上传，自动字段映射，按渠道拆分导出</div>
+            <span class="status status-done">✅ 已部署</span>
+            <div class="meta">tool.agi188.work · 纯前端实现</div>
+        </div>
+        <div class="card">
+            <div class="card-icon">🛠️</div>
+            <div class="card-title">数据工具平台V1.2</div>
+            <div class="card-desc">商机分层分析 + 投放筛选，支持12条规则批量处理</div>
+            <span class="status status-done">✅ 已部署</span>
+            <div class="meta">datatoolkit.agi188.work · 纯前端实现</div>
+        </div>
+        <div class="card">
+            <div class="card-icon">🎬</div>
+            <div class="card-title">视频素材生成器</div>
+            <div class="card-desc">5层文案结构 + TTS配音 + SRT字幕 + 剪映工程包</div>
+            <span class="status status-done">✅ 已部署</span>
+            <div class="meta">video.agi188.work · V1.3</div>
+        </div>
+        <div class="card">
+            <div class="card-icon">🏠</div>
+            <div class="card-title">AGI188统一门户</div>
+            <div class="card-desc">6个工具统一入口，密码+邀请码双重验证</div>
+            <span class="status status-done">✅ 已部署</span>
+            <div class="meta">www.agi188.work · 苹果极简风</div>
+        </div>
+    </div>
+</div>
+
+<div class="section">
+    <div class="section-title">
+        <span class="section-icon">🧠</span>
+        方法论沉淀
+    </div>
+    <div class="grid">
+        <div class="card">
+            <div class="card-icon">💻</div>
+            <div class="card-title">Vibe Coding方法论</div>
+            <div class="card-desc">把握需求方向，AI实现代码，快速迭代解决实际问题</div>
+            <div class="meta">
+                <span class="tag">产品开发</span><span class="tag">AI编程</span>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-icon">⚡</div>
+            <div class="card-title">产品开发原则</div>
+            <div class="card-desc">先跑通核心流程，非关键功能后续迭代，先能用再优化</div>
+            <div class="meta">
+                <span class="tag">产品思维</span><span class="tag">优先级</span>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-icon">🔧</div>
+            <div class="card-title">API调试经验</div>
+            <div class="card-desc">第三方接口异常优先核对核心参数，优先使用已验证方式</div>
+            <div class="meta">
+                <span class="tag">技术</span><span class="tag">坑</span>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-icon">📝</div>
+            <div class="card-title">卡片笔记法</div>
+            <div class="card-desc">触发词记录、自动标签归档、双向关联、定期分类回顾</div>
+            <div class="meta">
+                <span class="tag">知识管理</span><span class="tag">学习法</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="section">
+    <div class="section-title">
+        <span class="section-icon">📊</span>
+        理财系统
+    </div>
+    <div class="grid">
+        <div class="card">
+            <div class="card-icon">💰</div>
+            <div class="card-title">基金再平衡策略</div>
+            <div class="card-desc">每半年（6/12月）定期检查，单类资产偏离目标±5%触发调整</div>
+            <span class="status status-doing">⏳ 执行中</span>
+            <div class="meta">
+                <span class="tag">基金</span><span class="tag">长期主义</span>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-icon">📈</div>
+            <div class="card-title">13只基金优化方案</div>
+            <div class="card-desc">深度分析持仓，给出具体调仓建议</div>
+            <span class="status status-done">✅ 完成</span>
+            <div class="meta">
+                <span class="tag">2026-04-27</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="section">
+    <div class="section-title">
+        <span class="section-icon">👨‍👩‍👦</span>
+        家庭与育儿系统
+    </div>
+    <div class="grid">
+        <div class="card">
+            <div class="card-icon">😊</div>
+            <div class="card-title">家庭情绪管理方法论</div>
+            <div class="card-desc">不做清单7条原则 + 孩子情绪管理三阶方案 + 夫妻配合原则</div>
+            <span class="status status-done">✅ 11张卡片</span>
+            <div class="meta">
+                <span class="tag">家庭</span><span class="tag">情绪管理</span>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-icon">🏫</div>
+            <div class="card-title">小学试题大数据系统</div>
+            <div class="card-desc">100份六年级下册期末试卷储备，4阶段8周MVP规划</div>
+            <span class="status status-todo">📌 待启动</span>
+            <div class="meta">
+                <span class="tag">教育</span><span class="tag">AI+教育</span>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-icon">🎮</div>
+            <div class="card-title">异地爸爸模式</div>
+            <div class="card-desc">周行动计划，平衡家庭陪伴、项目开发、学习、理财四项优先级</div>
+            <span class="status status-doing">⏳ 执行中</span>
+            <div class="meta">
+                <span class="tag">家庭</span><span class="tag">时间管理</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="section">
+    <div class="section-title">
+        <span class="section-icon">🧘</span>
+        个人成长系统
+    </div>
+    <div class="grid">
+        <div class="card">
+            <div class="card-icon">📚</div>
+            <div class="card-title">哲学学习系统</div>
+            <div class="card-desc">每日30分钟哲学学习，卡片笔记法记录沉淀</div>
+            <span class="status status-doing">⏳ 持续中</span>
+            <div class="meta">
+                <span class="tag">认知升级</span><span class="tag">每日习惯</span>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-icon">🧠</div>
+            <div class="card-title">前额叶训练</div>
+            <div class="card-desc">早晚各一次，提升专注力、决策能力、情绪管理</div>
+            <span class="status status-doing">⏳ 持续中</span>
+            <div class="meta">
+                <span class="tag">身心健康</span><span class="tag">每日习惯</span>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-icon">🤖</div>
+            <div class="card-title">个人人生操作系统V1.0</div>
+            <div class="card-desc">基于纳瓦尔框架，五大系统 + 30天落地计划</div>
+            <span class="status status-done">✅ 完成</span>
+            <div class="meta">
+                <span class="tag">人生规划</span><span class="tag">系统</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="section">
+    <div class="section-title">
+        <span class="section-icon">🔬</span>
+        探索项目
+    </div>
+    <div class="grid">
+        <div class="card">
+            <div class="card-icon">🎯</div>
+            <div class="card-title">滑块验证伪造项目</div>
+            <div class="card-desc">V1/V2两个版本完整实现，待Vercel部署</div>
+            <span class="status status-todo">⏳ 待部署</span>
+            <div class="meta">slider.agi188.work</div>
+        </div>
+        <div class="card">
+            <div class="card-icon">🔊</div>
+            <div class="card-title">AI硬件助手</div>
+            <div class="card-desc">三级成本方案：旧手机版→树莓派版→RK3588版，ASR+大模型+TTS</div>
+            <span class="status status-todo">📌 规划中</span>
+            <div class="meta">MVP：飞书机器人验证</div>
+        </div>
+        <div class="card">
+            <div class="card-icon">🎥</div>
+            <div class="card-title">认知偏差短视频赛道</div>
+            <div class="card-desc">20个必火选题，3天快速闭环变现计划</div>
+            <span class="status status-todo">📌 目标：下周三前变现</span>
+            <div class="meta">
+                <span class="tag">内容创业</span><span class="tag">短视频</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
