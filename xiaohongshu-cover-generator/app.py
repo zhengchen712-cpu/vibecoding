@@ -1,21 +1,103 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-小红书封面生成器 - AGI188 统一风格
+小红书图文生成器 - AGI188 统一风格
+功能：1. 封面生成 2. 文章链接→爆款文案生成
 """
 
 import os
-import sys
-import subprocess
+import re
+import json
+import requests
 import uuid
 from flask import Flask, request, send_file, jsonify, render_template_string
-from werkzeug.utils import secure_filename
+from bs4 import BeautifulSoup
 
 app = Flask(__name__)
 
 # 配置
 OUTPUT_DIR = "./xiaohongshu-output/web"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+# ARK API配置
+ARK_API_KEY = os.environ.get("ARK_API_KEY", "2dab1b72-989e-494c-8f58-06b86464e9cd")
+ARK_MODEL_ENDPOINT = "https://ark.cn-beijing.volces.com/api/v3/chat/completions"
+
+# 抓取网页正文
+def fetch_article_content(url):
+    try:
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        }
+        response = requests.get(url, headers=headers, timeout=10)
+        response.encoding = "utf-8"
+        soup = BeautifulSoup(response.text, "html.parser")
+        
+        # 移除不需要的标签
+        for tag in soup(["script", "style", "nav", "footer", "aside", "header"]):
+            tag.decompose()
+        
+        # 提取正文
+        text = soup.get_text(separator="\n", strip=True)
+        # 清理多余空行
+        text = re.sub(r"\n{3,}", "\n\n", text)
+        # 限制长度
+        return text[:5000]
+    except Exception as e:
+        return f"抓取失败: {str(e)}"
+
+# 生成小红书爆款文案
+def generate_xiaohongshu_content(article_text):
+    prompt = f"""
+请基于以下文章内容，生成3个不同风格的小红书爆款文案。
+
+文章内容：
+{article_text}
+
+要求：
+1. 每个文案包含：吸睛标题 + 正文（带emoji分点） + 5-8个精准标签
+2. 三个版本风格不同：
+   - 版本1【爆款标题党】：标题夸张有冲突感，抓人眼球，适合流量
+   - 版本2【干货长文版】：内容详实，有条理，适合收藏
+   - 版本3【情感共鸣版】：用第一人称讲故事，有代入感，容易引发评论
+3. 语言风格：小红书风格，口语化，用emoji，不用太正式
+4. 每段不要太长，适合手机阅读
+
+返回JSON格式：
+{{
+    "version1": {{
+        "title": "标题",
+        "content": "正文",
+        "tags": ["标签1", "标签2"]
+    }},
+    "version2": {{...}},
+    "version3": {{...}}
+}}
+"""
+    
+    try:
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {ARK_API_KEY}"
+        }
+        data = {
+            "model": "ep-20241225164251-7j8qz",
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.7,
+            "max_tokens": 2000
+        }
+        response = requests.post(ARK_MODEL_ENDPOINT, headers=headers, json=data, timeout=30)
+        result = response.json()
+        content = result["choices"][0]["message"]["content"]
+        
+        # 尝试提取JSON
+        json_match = re.search(r'\{[\s\S]*\}', content)
+        if json_match:
+            return json.loads(json_match.group())
+        else:
+            return {"error": "生成格式不对，请重试", "raw": content}
+    except Exception as e:
+        return {"error": str(e)}
 
 # AGI188 统一风格 HTML 模板
 INDEX_HTML = """
@@ -26,7 +108,7 @@ INDEX_HTML = """
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎨</text></svg>">
 <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎨</text></svg>">
-<title>小红书封面生成器 - AGI188</title>
+<title>小红书图文生成器 - AGI188</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#000;--text:#f5f5f7;--sub:#86868b;--dim:#48484a;--blue:#2997ff;--purple:#bf5af2;--border:#333;--success:#30d158}
@@ -37,9 +119,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
 .nav{position:fixed;top:0;left:0;right:0;z-index:99;background:rgba(0,0,0,0.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(255,255,255,0.04)}
 .nav-in{max-width:960px;margin:0 auto;padding:0 24px;height:48px;display:flex;justify-content:space-between;align-items:center}
 .nav-brand{font-size:16px;font-weight:700;letter-spacing:0.02em;text-decoration:none;background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.nav-r{display:flex;align-items:center;gap:20px;list-style:none}
-.nav-r a{font-size:12px;color:var(--sub);text-decoration:none;transition:color 0.2s}
-.nav-r a:hover{color:var(--text)}
+
+/* Tab */
+.tabs{display:flex;gap:8px;margin-bottom:32px;background:rgba(255,255,255,0.04);padding:6px;border-radius:12px}
+.tab{flex:1;padding:12px 16px;border-radius:8px;text-align:center;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;border:none;background:transparent;color:var(--sub)}
+.tab.active{background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff}
+.tab:hover:not(.active){background:rgba(255,255,255,0.08);color:var(--text)}
 
 /* 主内容区 */
 .main{max-width:700px;margin:0 auto;padding:100px 24px 80px}
@@ -48,150 +133,226 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Ne
 .hero{text-align:center;margin-bottom:48px}
 .hero-icon{font-size:64px;margin-bottom:16px}
 .hero h1{font-size:40px;font-weight:700;letter-spacing:-0.03em;margin-bottom:8px;background:linear-gradient(180deg,#f5f5f7,#a1a1a6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.hero p{font-size:17px;color:var(--sub)}
-
-/* 卡片 */
-.card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:20px;padding:32px;margin-bottom:24px;transition:all 0.3s}
-.card:hover{border-color:rgba(41,151,255,0.2)}
-.card-head{display:flex;align-items:center;gap:12px;margin-bottom:24px}
-.card-icon{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--purple),0.1);display:flex;align-items:center;justify-content:center;font-size:18px}
-.card-head h3{font-size:18px;font-weight:600}
 
 /* 表单 */
-.form-group{margin-bottom:20px}
-.form-group label{display:block;margin-bottom:10px;font-size:14px;color:var(--sub)}
-input{width:100%;padding:14px 16px;background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:12px;font-size:15px;color:var(--text);outline:none;transition:border-color 0.2s}
-input:focus{border-color:var(--blue)}
-input::placeholder{color:var(--dim)}
+.form-group{margin-bottom:24px}
+.form-label{display:block;font-size:13px;font-weight:600;color:var(--sub);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.08em}
+.form-input{width:100%;padding:16px 20px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:16px;color:var(--text);font-size:16px;font-family:inherit;transition:all 0.2s;outline:none}
+.form-input:focus{border-color:var(--purple);background:rgba(255,255,255,0.06)}
+.form-input::placeholder{color:var(--dim)}
 
 /* 按钮 */
-.btn{width:100%;padding:16px;border:none;border-radius:980px;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;font-size:16px;font-weight:600;cursor:pointer;transition:all 0.3s;letter-spacing:0.02em;margin-top:8px}
-.btn:hover{box-shadow:0 8px 30px rgba(41,151,255,0.25);transform:translateY(-1px)}
+.btn{width:100%;padding:18px 24px;background:linear-gradient(135deg,var(--blue),var(--purple));border:none;border-radius:16px;color:#fff;font-size:16px;font-weight:700;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(75,118,252,0.25)}
+.btn:active{transform:translateY(0)}
 .btn:disabled{opacity:0.5;cursor:not-allowed;transform:none}
 
-/* 结果预览 */
-.result-img{width:100%;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,0.4)}
-.result-info{text-align:center;margin-top:16px}
-.result-info p{font-size:14px;color:var(--sub);margin-bottom:12px}
+/* 结果卡片 */
+.result-card{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px}
+.result-card h3{font-size:18px;margin-bottom:16px;color:var(--success)}
+.result-text{white-space:pre-wrap;line-height:1.8;font-size:15px;color:var(--text);margin-bottom:16px}
+.copy-btn{padding:10px 20px;background:rgba(255,255,255,0.08);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s}
+.copy-btn:hover{background:rgba(255,255,255,0.12)}
 
-/* 加载动画 */
-.loading{display:inline-block;width:14px;height:14px;border:2px solid var(--sub);border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;margin-right:8px}
+/* 隐藏 */
+.hidden{display:none!important}
+
+/* 加载 */
+.loading{text-align:center;padding:40px}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--purple);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-/* 底部 */
-.foot{text-align:center;padding:40px 24px 48px;border-top:1px solid rgba(255,255,255,0.04)}
-.foot p{font-size:12px;color:var(--dim);letter-spacing:0.02em}
-
-/* 响应式 */
-@media(max-width:768px){
-    .hero h1{font-size:32px}
-    .card{padding:24px}
-}
+/* 提示 */
+.toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);padding:12px 24px;background:var(--success);color:#fff;border-radius:12px;font-size:14px;font-weight:600;z-index:1000;animation:fadeInUp 0.3s ease}
+@keyframes fadeInUp{from{opacity:0;transform:translateX(-50%) translateY(20px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
 </style>
 </head>
 <body>
-
 <nav class="nav">
-    <div class="nav-in">
-        <a href="https://www.agi188.work" class="nav-brand">AGI188</a>
-        <ul class="nav-r">
-            <li><a href="https://www.agi188.work#tools">返回工具集</a></li>
-        </ul>
-    </div>
+  <div class="nav-in">
+    <div class="nav-brand">🎨 小红书图文生成器</div>
+  </div>
 </nav>
 
-<div class="main">
-    <div class="hero">
-        <div class="hero-icon">🎨</div>
-        <h1>小红书封面生成器</h1>
-        <p>输入招聘信息 → AI自动生成小红书风格招聘封面</p>
-    </div>
+<main class="main">
+  <div class="hero">
+    <div class="hero-icon">🚀</div>
+    <h1>10秒出爆款</h1>
+    <p style="color:var(--sub);font-size:17px">AI 自动写文案 + 生成封面，一站式搞定</p>
+  </div>
 
-    <!-- 输入区域 -->
-    <div class="card">
-        <div class="card-head">
-            <div class="card-icon">📝</div>
-            <h3>封面信息</h3>
-        </div>
-        <div class="form-group">
-            <label>主标题（大字）</label>
-            <input type="text" id="mainTitle" placeholder="例如：不限经验 带薪培训" value="不限经验 带薪培训">
-        </div>
-        <div class="form-group">
-            <label>副标题（小字）</label>
-            <input type="text" id="subTitle" placeholder="例如：找工作的小伙伴看过来" value="找工作的小伙伴看过来">
-        </div>
-        <div class="form-group">
-            <label>标志性建筑（可选）</label>
-            <input type="text" id="building" placeholder="例如：天津津塔、天津之眼、北京国贸" value="天津津塔">
-        </div>
-        <button class="btn" id="generateBtn" onclick="generate()">🚀 生成封面</button>
-    </div>
+  <!-- Tab 切换 -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('cover')">🎨 封面生成</button>
+    <button class="tab" onclick="switchTab('copywriting')">📝 爆款文案</button>
+  </div>
 
-    <!-- 结果区域 -->
-    <div class="card" id="resultCard" style="display:none">
-        <div class="card-head">
-            <div class="card-icon">✅</div>
-            <h3>生成结果</h3>
-        </div>
-        <img id="resultImage" class="result-img" alt="生成的封面">
-        <div class="result-info">
-            <p>右键保存图片到本地使用</p>
-            <button class="btn" onclick="download()">📥 下载图片</button>
-        </div>
+  <!-- 封面生成 Tab -->
+  <div id="tab-cover">
+    <div class="form-group">
+      <label class="form-label">主标题</label>
+      <input class="form-input" id="title" placeholder="例如：天津落户最新政策2026">
     </div>
+    <div class="form-group">
+      <label class="form-label">副标题</label>
+      <input class="form-input" id="subtitle" placeholder="例如：这5类人直接落户，别再跑冤枉路了">
+    </div>
+    <div class="form-group">
+      <label class="form-label">地标建筑</label>
+      <input class="form-input" id="landmark" placeholder="例如：天津之眼 / 不填就不用地标">
+    </div>
+    <button class="btn" onclick="generateCover()">🚀 生成封面</button>
+    <div id="cover-result" class="hidden" style="margin-top:32px;text-align:center"></div>
+  </div>
 
-    <div class="foot">
-        <p>© 2026 AGI188.WORK · 小红书封面生成器</p>
+  <!-- 爆款文案 Tab -->
+  <div id="tab-copywriting" class="hidden">
+    <div class="form-group">
+      <label class="form-label">粘贴文章链接</label>
+      <input class="form-input" id="article-url" placeholder="https://mp.weixin.qq.com/s/xxxxxx">
     </div>
-</div>
+    <button class="btn" onclick="generateCopywriting()">🚀 一键生成爆款文案</button>
+    <div id="copywriting-loading" class="hidden loading">
+      <div class="spinner"></div>
+      <p style="color:var(--sub)">AI 正在分析文章，生成3版文案...</p>
+    </div>
+    <div id="copywriting-result" class="hidden" style="margin-top:32px"></div>
+  </div>
+</main>
 
 <script>
-let imageUrl = null;
-
-async function generate() {
-    const mainTitle = document.getElementById('mainTitle').value.trim();
-    const subTitle = document.getElementById('subTitle').value.trim();
-    const building = document.getElementById('building').value.trim();
-
-    if (!mainTitle) {
-        alert('请输入主标题');
-        return;
-    }
-
-    const btn = document.getElementById('generateBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="loading"></span> 生成中...';
-
-    try {
-        const res = await fetch('/generate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ mainTitle, subTitle, building })
-        });
-        const data = await res.json();
-        
-        if (data.success) {
-            imageUrl = data.url;
-            document.getElementById('resultImage').src = imageUrl + '?t=' + Date.now();
-            document.getElementById('resultCard').style.display = 'block';
-        } else {
-            alert('生成失败：' + data.error);
-        }
-    } catch (e) {
-        alert('请求失败：' + e.message);
-    }
-
-    btn.disabled = false;
-    btn.innerHTML = '🚀 生成封面';
+// Tab 切换
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-cover').classList.toggle('hidden', tab !== 'cover');
+  document.getElementById('tab-copywriting').classList.toggle('hidden', tab !== 'copywriting');
 }
 
-function download() {
-    if (!imageUrl) return;
-    const a = document.createElement('a');
-    a.href = imageUrl;
-    a.download = '小红书招聘封面_' + new Date().toISOString().slice(0, 10) + '.png';
-    a.click();
+// 生成封面
+async function generateCover() {
+  const title = document.getElementById('title').value.trim();
+  const subtitle = document.getElementById('subtitle').value.trim();
+  const landmark = document.getElementById('landmark').value.trim();
+  
+  if (!title) {
+    showToast('请输入主标题');
+    return;
+  }
+  
+  const btn = event.target;
+  btn.disabled = true;
+  btn.textContent = '生成中...';
+  
+  try {
+    const res = await fetch('/generate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: `title=${encodeURIComponent(title)}&subtitle=${encodeURIComponent(subtitle)}&landmark=${encodeURIComponent(landmark)}`
+    });
+    const data = await res.json();
+    
+    if (data.success) {
+      document.getElementById('cover-result').innerHTML = `
+        <img src="${data.url}" style="max-width:100%;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,0.5)">
+        <div style="margin-top:16px">
+          <a href="${data.url}" download="xiaohongshu-cover.png" style="display:inline-block;padding:12px 24px;background:var(--success);color:#fff;border-radius:12px;text-decoration:none;font-weight:600">📥 下载封面</a>
+        </div>
+      `;
+      document.getElementById('cover-result').classList.remove('hidden');
+      showToast('封面生成成功！');
+    } else {
+      showToast('生成失败: ' + data.error);
+    }
+  } catch (e) {
+    showToast('出错了: ' + e.message);
+  }
+  
+  btn.disabled = false;
+  btn.textContent = '🚀 生成封面';
+}
+
+// 生成爆款文案
+async function generateCopywriting() {
+  const url = document.getElementById('article-url').value.trim();
+  
+  if (!url) {
+    showToast('请粘贴文章链接');
+    return;
+  }
+  
+  const btn = event.target;
+  btn.disabled = true;
+  document.getElementById('copywriting-loading').classList.remove('hidden');
+  document.getElementById('copywriting-result').classList.add('hidden');
+  
+  try {
+    const res = await fetch('/generate-copywriting', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: `url=${encodeURIComponent(url)}`
+    });
+    const data = await res.json();
+    
+    if (data.error) {
+      showToast('生成失败: ' + data.error);
+    } else {
+      let html = '';
+      const versions = [
+        {key: 'version1', name: '🔥 版本1：爆款标题党'},
+        {key: 'version2', name: '📚 版本2：干货长文版'},
+        {key: 'version3', name: '💖 版本3：情感共鸣版'}
+      ];
+      
+      for (const v of versions) {
+        if (data[v.key]) {
+          const fullText = data[v.key].title + '\\n\\n' + data[v.key].content + '\\n\\n' + data[v.key].tags.map(t => '#' + t).join(' ');
+          html += `
+            <div class="result-card">
+              <h3>${v.name}</h3>
+              <div class="result-text">${escapeHtml(fullText)}</div>
+              <button class="copy-btn" onclick="copyText('${escapeJs(fullText)}')">📋 复制文案</button>
+            </div>
+          `;
+        }
+      }
+      
+      document.getElementById('copywriting-result').innerHTML = html;
+      document.getElementById('copywriting-result').classList.remove('hidden');
+      showToast('文案生成成功！');
+    }
+  } catch (e) {
+    showToast('出错了: ' + e.message);
+  }
+  
+  btn.disabled = false;
+  document.getElementById('copywriting-loading').classList.add('hidden');
+}
+
+// 复制文本
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('已复制到剪贴板！');
+  });
+}
+
+// 提示
+function showToast(msg) {
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2500);
+}
+
+// 转义
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+function escapeJs(text) {
+  return text.replace(/\\\\/g, '\\\\\\\\').replace(/'/g, "\\\\'").replace(/\\n/g, '\\\\n');
 }
 </script>
 </body>
@@ -205,54 +366,56 @@ def index():
 @app.route('/generate', methods=['POST'])
 def generate():
     try:
-        data = request.get_json()
-        main_title = data.get('mainTitle', '')
-        sub_title = data.get('subTitle', '')
-        building = data.get('building', '')
-
-        # 生成唯一文件名
-        filename = f"cover_{uuid.uuid4().hex[:8]}.png"
-        output_path = os.path.join(OUTPUT_DIR, filename)
-
+        title = request.form.get('title', '')
+        subtitle = request.form.get('subtitle', '')
+        landmark = request.form.get('landmark', '')
+        
+        if not title:
+            return jsonify({"success": False, "error": "请输入标题"})
+        
         # 调用生成脚本
-        script_path = os.path.join(os.path.dirname(__file__), 'xiaohongshu-cover-generator.py')
+        filename = f"cover-{uuid.uuid4().hex[:8]}.png"
+        output_path = os.path.join(OUTPUT_DIR, filename)
         
         cmd = [
-            sys.executable, script_path,
-            '--main-title', main_title,
-            '--sub-title', sub_title,
-            '--output', output_path
+            sys.executable, "xiaohongshu-cover-generator.py",
+            "--title", title,
+            "--subtitle", subtitle,
+            "--output", output_path
         ]
+        if landmark:
+            cmd.extend(["--landmark", landmark])
         
-        if building:
-            cmd.extend(['--building-text', building])
-
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
-
-        if result.returncode == 0 and os.path.exists(output_path):
-            return jsonify({
-                'success': True,
-                'url': f'/image/{filename}'
-            })
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        
+        if os.path.exists(output_path):
+            return jsonify({"success": True, "url": f"/output/{filename}"})
         else:
-            return jsonify({
-                'success': False,
-                'error': result.stderr or '生成脚本执行失败'
-            }), 500
-
+            return jsonify({"success": False, "error": result.stderr or "生成失败"})
     except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        return jsonify({"success": False, "error": str(e)})
 
-@app.route('/image/<filename>')
-def serve_image(filename):
-    filepath = os.path.join(OUTPUT_DIR, secure_filename(filename))
-    if os.path.exists(filepath):
-        return send_file(filepath, mimetype='image/png')
-    return 'Image not found', 404
+@app.route('/generate-copywriting', methods=['POST'])
+def generate_copywriting():
+    try:
+        url = request.form.get('url', '')
+        if not url:
+            return jsonify({"error": "请输入链接"})
+        
+        # 抓取文章内容
+        article_text = fetch_article_content(url)
+        if "抓取失败" in article_text:
+            return jsonify({"error": article_text})
+        
+        # 生成文案
+        result = generate_xiaohongshu_content(article_text)
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({"error": str(e)})
+
+@app.route('/output/<filename>')
+def output_file(filename):
+    return send_file(os.path.join(OUTPUT_DIR, filename))
 
 if __name__ == '__main__':
-    print("🚀 小红书封面生成器启动：http://localhost:5003")
-    app.run(host='0.0.0.0', port=5003, debug=True)
+    app.run(host='0.0.0.0', port=8080, debug=True)
