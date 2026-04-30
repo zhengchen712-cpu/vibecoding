@@ -582,7 +582,7 @@
                 const hLower = h.toLowerCase();
                 if (hLower.includes('实收') || hLower.includes('售价') || hLower.includes('定价')) headerMap.amount = idx;
                 if (hLower.includes('订单归属地') || hLower.includes('归属地')) headerMap.region = idx;
-                if (hLower.includes('店铺') && hLower.includes('商品')) headerMap.shop = idx;
+                if (hLower.includes('店铺')) headerMap.shop = idx; // 放宽条件：只要包含「店铺」就识别
                 if (hLower.includes('下单渠道') || hLower.includes('渠道')) headerMap.channel = idx;
                 if (hLower.includes('商品编码')) headerMap.code = idx;
             });
@@ -597,6 +597,14 @@
                 if (idx === headerMap.code) type = '🏷️ 商品编码列';
                 return { name: h, index: idx, type };
             });
+
+            // 检查关键列是否缺失
+            debugInfo.missingColumns = [];
+            if (headerMap.shop === undefined) debugInfo.missingColumns.push('🏪 店铺列（筛选核心列！！！）');
+            if (headerMap.amount === undefined) debugInfo.missingColumns.push('💰 实收金额列');
+            if (headerMap.region === undefined) debugInfo.missingColumns.push('📍 订单归属地列');
+            if (headerMap.channel === undefined) debugInfo.missingColumns.push('📱 下单渠道列');
+            
 
             // 2. 数据清洗和筛选
             const validChannels = ['19课堂', '中公教育APP', '中公教育APP官网', '题库APP'];
@@ -746,15 +754,29 @@
         // 渲染调试信息
         function renderDebugInfo() {
             // 步骤1：列名识别
-            let debug1Html = '<div style="margin-bottom:8px;padding:8px;background:rgba(0,0,0,0.2);border-radius:8px">';
-            debug1Html += '<strong>识别结果：</strong><br>';
+            let debug1Html = '';
+            
+            // ⚠️ 关键列缺失警告
+            if (debugInfo.missingColumns && debugInfo.missingColumns.length > 0) {
+                debug1Html += '<div style="background:rgba(255,59,48,0.2);border:2px solid #ff3b30;border-radius:12px;padding:16px;margin-bottom:16px">';
+                debug1Html += '<strong style="color:#ff3b30;font-size:18px">⚠️ 警告：以下关键列未识别到！</strong><br><br>';
+                debugInfo.missingColumns.forEach(col => {
+                    debug1Html += `&nbsp;&nbsp;❌ ${col}<br>`;
+                });
+                debug1Html += '<br>💡 请检查Excel列名，或联系开发者调整列名识别规则！';
+                debug1Html += '</div>';
+            }
+
+            // 识别结果汇总
+            debug1Html += '<div style="margin-bottom:8px;padding:8px;background:rgba(0,200,0,0.1);border-radius:8px">';
+            debug1Html += '<strong>✅ 识别成功的列：</strong><br>';
             debugInfo.headers.forEach(h => {
                 if (h.type !== '-') {
                     debug1Html += `&nbsp;&nbsp;${h.type} → 第${h.index}列：<code>${h.name}</code><br>`;
                 }
             });
             debug1Html += '</div>';
-            debug1Html += '<div>所有列清单：</div>';
+            debug1Html += '<div>所有列清单（点击列名可以手动设置类型，开发中）：</div>';
             debugInfo.headers.forEach(h => {
                 debug1Html += `&nbsp;&nbsp;[${h.index}] ${h.name} ${h.type !== '-' ? '✅ ' + h.type : ''}<br>`;
             });
