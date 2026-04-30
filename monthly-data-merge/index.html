@@ -580,7 +580,13 @@
             const headerMap = {};
             headers.forEach((h, idx) => {
                 const hLower = h.toLowerCase();
-                if (hLower.includes('实收') || hLower.includes('售价') || hLower.includes('定价')) headerMap.amount = idx;
+                // 金额列优先级：1. 实收 > 2. 售价 > 3. 定价
+                if (hLower.includes('实收')) {
+                    headerMap.amount = idx;
+                }
+                if (headerMap.amount === undefined && (hLower.includes('售价') || hLower.includes('定价'))) {
+                    headerMap.amount = idx;
+                }
                 if (hLower.includes('订单归属地') || hLower.includes('归属地')) headerMap.region = idx;
                 // 精确匹配：商品信息-店铺 → 优先匹配
                 if (hLower.includes('商品') && hLower.includes('店铺')) {
