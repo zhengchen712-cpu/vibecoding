@@ -613,12 +613,21 @@
                 const beforeAmount = originalRow[headerMap.amount];
                 const beforeRegion = originalRow[headerMap.region];
                 
-                // 规则1：实收金额按(分列，保留(前的数据
-                if (headerMap.amount !== undefined && row[headerMap.amount]) {
-                    const amountStr = String(row[headerMap.amount]);
-                    const parenIndex = amountStr.indexOf('(');
-                    if (parenIndex > 0) {
-                        row[headerMap.amount] = amountStr.substring(0, parenIndex).trim();
+                // 规则1：实收金额按(分列，保留(前的数据，空值/undefined转0
+                const amountVal = row[headerMap.amount];
+                if (headerMap.amount !== undefined) {
+                    if (amountVal === undefined || amountVal === null || amountVal === '' || String(amountVal).toLowerCase() === 'undefined') {
+                        row[headerMap.amount] = '0';
+                    } else {
+                        const amountStr = String(amountVal);
+                        const parenIndex = amountStr.indexOf('(');
+                        if (parenIndex > 0) {
+                            row[headerMap.amount] = amountStr.substring(0, parenIndex).trim();
+                        }
+                        // 清洗后还是空的话转0
+                        if (!row[headerMap.amount] || String(row[headerMap.amount]).trim() === '') {
+                            row[headerMap.amount] = '0';
+                        }
                     }
                 }
 
@@ -675,8 +684,9 @@
             for (let i = 1; i < cleanedData.length; i++) {
                 const row = cleanedData[i];
                 const region = String(row[headerMap.region] || '未知').trim();
-                const amountRaw = String(row[headerMap.amount] || '0');
-                const amountNum = amountRaw.replace(/[^\d.]/g, '');
+                const amountRaw = String(row[headerMap.amount] ?? '0');
+                // 过滤所有非数字字符，空值/undefined都转0
+                const amountNum = amountRaw.replace(/[^\d.]/g, '') || '0';
                 const amount = parseFloat(amountNum) || 0;
                 
                 if (!stats[region]) {
