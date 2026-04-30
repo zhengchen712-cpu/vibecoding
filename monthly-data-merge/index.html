@@ -590,7 +590,14 @@
                 if (headerMap.shop === undefined && hLower.includes('店铺') && !hLower.includes('商品')) {
                     headerMap.shop = idx;
                 }
-                if (hLower.includes('下单渠道') || hLower.includes('渠道')) headerMap.channel = idx;
+                // 精确匹配：下单信息-下单渠道 → 优先匹配
+                if (hLower.includes('下单') && hLower.includes('渠道')) {
+                    headerMap.channel = idx;
+                }
+                // 兜底：如果上面没匹配到，有单独的"渠道"再识别
+                if (headerMap.channel === undefined && hLower.includes('渠道') && !hLower.includes('下单')) {
+                    headerMap.channel = idx;
+                }
                 if (hLower.includes('商品编码')) headerMap.code = idx;
             });
 
