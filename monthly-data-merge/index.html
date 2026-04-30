@@ -732,6 +732,10 @@
             // 4. 按订单归属地分组统计
             const stats = {};
             const statsDetail = [];
+            const amountDebug = []; // 金额调试信息
+            let zeroAmountCount = 0; // 金额为0的行数
+            let totalAmountSum = 0; // 金额总和校验
+            
             for (let i = 1; i < cleanedData.length; i++) {
                 const row = cleanedData[i];
                 const region = String(row[headerMap.region] || '未知').trim();
@@ -740,6 +744,19 @@
                 const amountNum = amountRaw.replace(/[^\d.]/g, '') || '0';
                 const amount = parseFloat(amountNum) || 0;
                 
+                // 记录前20条金额调试信息
+                if (amountDebug.length < 20) {
+                    amountDebug.push({
+                        rowNum: i,
+                        original: amountRaw,
+                        afterReplace: amountNum,
+                        finalValue: amount
+                    });
+                }
+                if (amount === 0) zeroAmountCount++;
+                totalAmountSum += amount;
+                
+                // 分组统计
                 if (!stats[region]) {
                     stats[region] = { codeCount: 0, amountSum: 0, rows: [] };
                 }
@@ -749,6 +766,10 @@
                     stats[region].rows.push({ amountRaw, amountNum, amount });
                 }
             }
+            debugInfo.amountDebug = amountDebug;
+            debugInfo.zeroAmountCount = zeroAmountCount;
+            debugInfo.cleanedTotal = cleanedData.length - 1;
+            debugInfo.totalAmountSum = totalAmountSum;
 
             // 保存统计明细
             for (const [region, data] of Object.entries(stats)) {
@@ -882,13 +903,37 @@
             document.getElementById('debug3').style.display = 'block';
 
             // 步骤4：统计明细
-            let statsHtml = '<thead><tr><th>订单归属地</th><th>商品编码数量</th><th>实收金额总和</th><th>金额样本（前3条）</th></tr></thead><tbody>';
+            let statsHtml = '';
+            
+            // ⚠️ 金额全局统计
+            statsHtml += '<div style="background:rgba(255,193,7,0.15);padding:16px;border-radius:12px;margin-bottom:16px">';
+            statsHtml += '<strong>💰 金额计算校验：</strong><br><br>';
+            statsHtml += `&nbsp;&nbsp;清洗后总数据行数：<strong>${debugInfo.cleanedTotal}</strong> 行<br>`;
+            statsHtml += `&nbsp;&nbsp;其中金额为0的行数：<strong>${debugInfo.zeroAmountCount}</strong> 行<br>`;
+            statsHtml += `&nbsp;&nbsp;所有行金额累加总和：<strong style="font-size:18px">${debugInfo.totalAmountSum.toFixed(2)}</strong> 元<br>`;
+            statsHtml += '</div>';
+            
+            // 前20条金额转换详情
+            statsHtml += '<div style="margin-bottom:16px">';
+            statsHtml += '<strong>🔍 前20条金额转换详情：</strong><br>';
+            statsHtml += '<div style="max-height:200px;overflow:auto;border:1px solid #333;border-radius:8px">';
+            statsHtml += '<table style="width:100%;font-size:12px"><thead><tr><th>行号</th><th>原始值</th><th>去特殊字符后</th><th>最终数值</th></tr></thead><tbody>';
+            debugInfo.amountDebug.forEach(a => {
+                statsHtml += `<tr><td>${a.rowNum}</td><td>"${a.original}"</td><td>${a.afterReplace}</td><td>${a.finalValue}</td></tr>`;
+            });
+            statsHtml += '</tbody></table></div></div>';
+
+            // 按地区分组统计
+            statsHtml += '<strong>📊 按地区分组统计：</strong><br>';
+            statsHtml += '<div class="table-wrapper" style="max-height:400px">';
+            statsHtml += '<table id="debugStatsTable"><thead><tr><th>订单归属地</th><th>商品编码数量</th><th>实收金额总和</th><th>金额样本（前3条）</th></tr></thead><tbody>';
             debugInfo.statsDetail.forEach(r => {
                 const samples = r.sampleRows.map(s => `${s.amountRaw}→${s.amountNum}→${s.amount}`).join('<br>');
                 statsHtml += `<tr><td>${r.region}</td><td>${r.codeCount}</td><td>${r.amountSum}</td><td style="font-size:11px">${samples}</td></tr>`;
             });
-            statsHtml += '</tbody>';
-            document.getElementById('debugStatsTable').innerHTML = statsHtml;
+            statsHtml += '</tbody></table></div>';
+            
+            document.getElementById('debug4').innerHTML = statsHtml;
             document.getElementById('debug4').style.display = 'block';
         }
 
