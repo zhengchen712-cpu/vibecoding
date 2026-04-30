@@ -576,16 +576,33 @@
 
             debugInfo = { headers: [], cleanPreview: [], filteredRows: [], statsDetail: [] };
 
-            // 1. 找到各列的索引（模糊匹配列名）
+            // 1. 找到各列的索引（精确匹配 + 模糊匹配）
             const headerMap = {};
             headers.forEach((h, idx) => {
                 const hLower = h.toLowerCase();
                 if (hLower.includes('实收') || hLower.includes('售价') || hLower.includes('定价')) headerMap.amount = idx;
                 if (hLower.includes('订单归属地') || hLower.includes('归属地')) headerMap.region = idx;
-                if (hLower.includes('店铺')) headerMap.shop = idx; // 放宽条件：只要包含「店铺」就识别
+                // 精确匹配：商品信息-店铺 → 优先匹配
+                if (hLower.includes('商品') && hLower.includes('店铺')) {
+                    headerMap.shop = idx;
+                }
+                // 兜底：如果上面没匹配到，有单独的"店铺"也识别
+                if (headerMap.shop === undefined && hLower.includes('店铺') && !hLower.includes('商品')) {
+                    headerMap.shop = idx;
+                }
                 if (hLower.includes('下单渠道') || hLower.includes('渠道')) headerMap.channel = idx;
                 if (hLower.includes('商品编码')) headerMap.code = idx;
             });
+
+            // 🔍 额外统计：前100行各店铺值的出现次数（用于调试识别是否正确）
+            const shopValues = {};
+            if (headerMap.shop !== undefined) {
+                for (let i = 1; i < Math.min(101, mergedData.length); i++) {
+                    const shopVal = String(mergedData[i][headerMap.shop] || '').trim();
+                    shopValues[shopVal] = (shopValues[shopVal] || 0) + 1;
+                }
+            }
+            debugInfo.shopValues = shopValues;
 
             // 保存调试信息1：列名识别
             debugInfo.headers = headers.map((h, idx) => {
@@ -780,6 +797,19 @@
             debugInfo.headers.forEach(h => {
                 debug1Html += `&nbsp;&nbsp;[${h.index}] ${h.name} ${h.type !== '-' ? '✅ ' + h.type : ''}<br>`;
             });
+
+            // 显示店铺值统计（用于核对识别是否正确）
+            if (debugInfo.shopValues && Object.keys(debugInfo.shopValues).length > 0) {
+                debug1Html += '<br><div style="padding:8px;background:rgba(255,193,7,0.1);border-radius:8px">';
+                debug1Html += '<strong>🔍 店铺值统计（前100行数据）：</strong><br>';
+                const sortedShops = Object.entries(debugInfo.shopValues).sort((a, b) => b[1] - a[1]);
+                sortedShops.forEach(([shop, count]) => {
+                    const isTarget = shop === '中公教育APP' ? '🎯 ' : '';
+                    debug1Html += `&nbsp;&nbsp;${isTarget}"${shop}" → ${count} 行<br>`;
+                });
+                debug1Html += '</div>';
+            }
+
             document.getElementById('debug1').innerHTML = debug1Html;
             document.getElementById('debug1').style.display = 'block';
 
