@@ -1019,6 +1019,14 @@
             XLSX.writeFile(wb, `月度统计结果_${new Date().toLocaleDateString()}.xlsx`);
         }
 
+        // 下载邮寄统计筛选后的数据
+        function downloadMailFiltered() {
+            const ws = XLSX.utils.aoa_to_sheet(mailFilteredData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '筛选后数据');
+            XLSX.writeFile(wb, `邮寄成本筛选数据_${new Date().toLocaleDateString()}.xlsx`);
+        }
+
         // 当前激活的Tab
         let currentTab = 'monthly'; // monthly 或 mail
 
@@ -1049,6 +1057,7 @@
         // 课程邮寄成本统计
         let mailStatsData = [];
         let mailDebugInfo = {};
+        let mailFilteredData = []; // 筛选后的完整数据，全局变量供下载使用
         
         function runMailStatistics() {
             if (mergedData.length < 2) return;
@@ -1065,7 +1074,7 @@
 
             // 2. 筛选条件
             const validCenters = ['APP事业部', 'APP天猫事业部', 'APP直播部'];
-            const mailFilteredData = [headers];
+            mailFilteredData = [headers];
             const learnCenterValues = {}; // 学习中心值统计
             const deptValues = {}; // 部门值统计
             
@@ -1148,7 +1157,9 @@
             });
             html += '</div></div>';
 
-            html += '<br><p style="color:var(--sub)">✅ 筛选完成！继续发后续的统计维度和计算规则吧~</p>';
+            html += '<br><div style="display:flex;gap:12px;margin-top:24px">';
+            html += `<button class="btn" onclick="downloadMailFiltered()">⬇️ 下载筛选后的完整数据</button>`;
+            html += '</div>';
 
             document.getElementById('mailSection').innerHTML = html;
         }
