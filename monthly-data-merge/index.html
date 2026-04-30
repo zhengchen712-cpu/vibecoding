@@ -252,6 +252,33 @@
             flex: 1;
         }
 
+        /* Tab切换 */
+        .tab-container {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 32px;
+            justify-content: center;
+        }
+        .tab-btn {
+            padding: 12px 24px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: rgba(255,255,255,0.04);
+            color: var(--sub);
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover {
+            background: rgba(255,255,255,0.08);
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--blue), var(--purple));
+            border-color: transparent;
+            color: #fff;
+        }
+
         /* 隐藏的file input */
         #fileInput {
             display: none;
@@ -269,7 +296,14 @@
     </nav>
 
     <h1>📊 月度数据统计工具</h1>
-    <p class="subtitle">上传多个表头一致的Excel表格，一键合并 + 智能统计</p>
+
+    <!-- Tab切换 -->
+    <div class="tab-container">
+        <button class="tab-btn active" onclick="switchTab('monthly')">📊 月度数据统计</button>
+        <button class="tab-btn" onclick="switchTab('mail')">📦 课程邮寄成本统计</button>
+    </div>
+
+    <p class="subtitle" id="tabSubtitle">上传多个表头一致的Excel表格，一键合并 + 智能统计</p>
 
     <!-- 上传区域 -->
     <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
@@ -316,7 +350,7 @@
     <div class="btn-group" id="btnGroup" style="display:none">
         <button class="btn btn-secondary" onclick="clearAll()">清空重选</button>
         <button class="btn btn-secondary" onclick="downloadMerged()">⬇️ 下载合并数据</button>
-        <button class="btn" onclick="runStatistics()">📊 一键智能统计</button>
+        <button class="btn" onclick="currentTab === 'monthly' ? runStatistics() : runMailStatistics()">📊 开始统计</button>
     </div>
 
     <!-- 调试面板 -->
@@ -370,7 +404,15 @@
         </div>
     </div>
 
-    <!-- 统计结果区域 -->
+    <!-- 邮寄成本统计区域（空框架，等你给逻辑） -->
+    <div class="preview-section" id="mailSection" style="display:none;margin-top:40px">
+        <div class="status-card">
+            <div class="status-title">📦 课程邮寄成本统计</div>
+            <p style="color:var(--sub);margin-top:12px">统计逻辑待配置...</p>
+        </div>
+    </div>
+
+    <!-- 月度数据统计结果区域 -->
     <div class="preview-section" id="statisticsSection" style="display:none;margin-top:40px">
         <div class="preview-title">📊 统计结果（按订单归属地分组）</div>
         <div class="table-wrapper">
@@ -977,6 +1019,39 @@
             XLSX.writeFile(wb, `月度统计结果_${new Date().toLocaleDateString()}.xlsx`);
         }
 
+        // 当前激活的Tab
+        let currentTab = 'monthly'; // monthly 或 mail
+
+        // Tab切换函数
+        function switchTab(tab) {
+            currentTab = tab;
+            const btns = document.querySelectorAll('.tab-btn');
+            btns.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // 更新副标题
+            const subtitleEl = document.getElementById('tabSubtitle');
+            if (tab === 'monthly') {
+                subtitleEl.textContent = '上传多个表头一致的Excel表格，一键合并 + 智能统计';
+                document.getElementById('statisticsSection').style.display = mergedData.length > 0 ? 'block' : 'none';
+                document.getElementById('mailSection').style.display = 'none';
+            } else {
+                subtitleEl.textContent = '课程邮寄成本统计，按地区和课程类型统计发货成本';
+                document.getElementById('statisticsSection').style.display = 'none';
+                document.getElementById('mailSection').style.display = mergedData.length > 0 ? 'block' : 'none';
+                // 如果有数据就运行邮寄统计（等你给逻辑）
+                if (mergedData.length > 0) {
+                    runMailStatistics();
+                }
+            }
+        }
+
+        // 课程邮寄成本统计（空函数，等你给逻辑）
+        function runMailStatistics() {
+            console.log('运行课程邮寄成本统计...');
+            // 逻辑待补充
+        }
+
         // 清空重选
         function clearAll() {
             allFiles = [];
@@ -991,6 +1066,7 @@
             btnGroup.style.display = 'none';
             document.getElementById('debugSection').style.display = 'none';
             document.getElementById('statisticsSection').style.display = 'none';
+            document.getElementById('mailSection').style.display = 'none';
             fileInput.value = '';
         }
     </script>
