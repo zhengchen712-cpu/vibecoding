@@ -315,7 +315,20 @@
     <!-- 按钮组 -->
     <div class="btn-group" id="btnGroup" style="display:none">
         <button class="btn btn-secondary" onclick="clearAll()">清空重选</button>
-        <button class="btn" onclick="downloadMerged()">⬇️ 下载合并后的 Excel</button>
+        <button class="btn btn-secondary" onclick="downloadMerged()">⬇️ 下载合并数据</button>
+        <button class="btn" onclick="runStatistics()">📊 一键智能统计</button>
+    </div>
+
+    <!-- 统计结果区域 -->
+    <div class="preview-section" id="statisticsSection" style="display:none;margin-top:40px">
+        <div class="preview-title">📊 统计结果（按订单归属地分组）</div>
+        <div class="table-wrapper">
+            <table id="statisticsTable"></table>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-secondary" onclick="downloadCleaned()">⬇️ 下载清洗后数据</button>
+            <button class="btn" onclick="downloadStatistics()">⬇️ 下载统计结果</button>
+        </div>
     </div>
 
     <script>
@@ -501,15 +514,153 @@
             XLSX.writeFile(wb, `合并数据_${new Date().toLocaleDateString()}.xlsx`);
         }
 
+        let cleanedData = [];
+        let statisticsData = [];
+
+        // 一键智能统计
+        function runStatistics() {
+            if (mergedData.length < 2) return;
+
+            // 1. 找到各列的索引（模糊匹配列名）
+            const headerMap = {};
+            headers.forEach((h, idx) => {
+                const hLower = h.toLowerCase();
+                if (hLower.includes('实收') || hLower.includes('售价') || hLower.includes('定价')) headerMap.amount = idx;
+                if (hLower.includes('订单归属地') || hLower.includes('归属地')) headerMap.region = idx;
+                if (hLower.includes('店铺') && hLower.includes('商品')) headerMap.shop = idx;
+                if (hLower.includes('下单渠道') || hLower.includes('渠道')) headerMap.channel = idx;
+                if (hLower.includes('商品编码')) headerMap.code = idx;
+            });
+
+            // 2. 数据清洗和筛选
+            const validChannels = ['19课堂', '中公教育APP', '中公教育APP官网', '题库APP'];
+            cleanedData = [headers];
+            let filteredCount = 0;
+
+            for (let i = 1; i < mergedData.length; i++) {
+                const row = [...mergedData[i]];
+                
+                // 规则1：实收金额按(分列，保留(前的数据
+                if (headerMap.amount !== undefined && row[headerMap.amount]) {
+                    const amountStr = String(row[headerMap.amount]);
+                    const parenIndex = amountStr.indexOf('(');
+                    if (parenIndex > 0) {
+                        row[headerMap.amount] = amountStr.substring(0, parenIndex).trim();
+                    }
+                }
+
+                // 规则2：订单归属地按/分列，保留/前的数据
+                if (headerMap.region !== undefined && row[headerMap.region]) {
+                    const regionStr = String(row[headerMap.region]);
+                    const slashIndex = regionStr.indexOf('/');
+                    if (slashIndex > 0) {
+                        row[headerMap.region] = regionStr.substring(0, slashIndex).trim();
+                    }
+                }
+
+                // 规则3：筛选数据
+                const shop = String(row[headerMap.shop] || '').trim();
+                const channel = String(row[headerMap.channel] || '').trim();
+                
+                const condition1 = shop === '中公教育APP';
+                const condition2 = shop !== '中公教育APP' && validChannels.includes(channel);
+                
+                if (condition1 || condition2) {
+                    cleanedData.push(row);
+                } else {
+                    filteredCount++;
+                }
+            }
+
+            // 4. 按订单归属地分组统计
+            const stats = {};
+            for (let i = 1; i < cleanedData.length; i++) {
+                const row = cleanedData[i];
+                const region = String(row[headerMap.region] || '未知').trim();
+                const amount = parseFloat(String(row[headerMap.amount] || '0').replace(/[^\d.]/g, '')) || 0;
+                
+                if (!stats[region]) {
+                    stats[region] = { codeCount: 0, amountSum: 0 };
+                }
+                stats[region].codeCount++;
+                stats[region].amountSum += amount;
+            }
+
+            // 5. 转换成表格数据
+            statisticsData = [
+                ['订单归属地', '商品编码数量', '实收金额总和（元）']
+            ];
+            
+            // 按金额降序排序
+            const sortedRegions = Object.keys(stats).sort((a, b) => stats[b].amountSum - stats[a].amountSum);
+            
+            for (const region of sortedRegions) {
+                statisticsData.push([
+                    region,
+                    stats[region].codeCount,
+                    stats[region].amountSum.toFixed(2)
+                ]);
+            }
+
+            // 添加合计行
+            const totalCodes = Object.values(stats).reduce((sum, s) => sum + s.codeCount, 0);
+            const totalAmount = Object.values(stats).reduce((sum, s) => sum + s.amountSum, 0);
+            statisticsData.push(['合计', totalCodes, totalAmount.toFixed(2)]);
+
+            // 渲染统计结果
+            renderStatistics();
+            document.getElementById('statisticsSection').style.display = 'block';
+
+            // 滚动到统计区域
+            document.getElementById('statisticsSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 渲染统计结果
+        function renderStatistics() {
+            const table = document.getElementById('statisticsTable');
+            let html = '<thead><tr>';
+            statisticsData[0].forEach(h => html += `<th>${h}</th>`);
+            html += '</tr></thead><tbody>';
+
+            for (let i = 1; i < statisticsData.length; i++) {
+                const isTotal = i === statisticsData.length - 1;
+                html += `<tr style="${isTotal ? 'background:rgba(75,118,252,0.1);font-weight:700' : ''}">`;
+                statisticsData[i].forEach(cell => html += `<td>${cell}</td>`);
+                html += '</tr>';
+            }
+
+            html += '</tbody>';
+            table.innerHTML = html;
+        }
+
+        // 下载清洗后的数据
+        function downloadCleaned() {
+            const ws = XLSX.utils.aoa_to_sheet(cleanedData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '清洗后数据');
+            XLSX.writeFile(wb, `清洗后数据_${new Date().toLocaleDateString()}.xlsx`);
+        }
+
+        // 下载统计结果
+        function downloadStatistics() {
+            const ws = XLSX.utils.aoa_to_sheet(statisticsData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '统计结果');
+            XLSX.writeFile(wb, `月度统计结果_${new Date().toLocaleDateString()}.xlsx`);
+        }
+
         // 清空重选
         function clearAll() {
             allFiles = [];
             mergedData = [];
+            cleanedData = [];
+            statisticsData = [];
             headers = null;
             fileListEl.innerHTML = '';
             statusCard.style.display = 'none';
             previewSection.style.display = 'none';
             btnGroup.style.display = 'none';
+            document.getElementById('statisticsSection').style.display = 'none';
             fileInput.value = '';
         }
     </script>
