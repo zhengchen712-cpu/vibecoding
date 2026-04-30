@@ -1046,10 +1046,111 @@
             }
         }
 
-        // 课程邮寄成本统计（空函数，等你给逻辑）
+        // 课程邮寄成本统计
+        let mailStatsData = [];
+        let mailDebugInfo = {};
+        
         function runMailStatistics() {
-            console.log('运行课程邮寄成本统计...');
-            // 逻辑待补充
+            if (mergedData.length < 2) return;
+
+            // 1. 找到各列的索引
+            const headerMap = {};
+            headers.forEach((h, idx) => {
+                const hLower = h.toLowerCase();
+                if (hLower.includes('学习中心')) headerMap.learnCenter = idx;
+                if (hLower.includes('推广人') && hLower.includes('部门')) headerMap.dept = idx;
+                if (hLower.includes('推广人') && hLower.includes('工号')) headerMap.empNo = idx;
+                // 预留其他列，等你给统计维度
+            });
+
+            // 2. 筛选条件
+            const validCenters = ['APP事业部', 'APP天猫事业部', 'APP直播部'];
+            const mailFilteredData = [headers];
+            const learnCenterValues = {}; // 学习中心值统计
+            const deptValues = {}; // 部门值统计
+            
+            for (let i = 1; i < mergedData.length; i++) {
+                const row = mergedData[i];
+                const learnCenter = String(row[headerMap.learnCenter] || '').trim();
+                const dept = String(row[headerMap.dept] || '').trim();
+                const empNo = String(row[headerMap.empNo] || '').trim();
+
+                // 统计前100行的学习中心和部门值
+                if (i <= 100) {
+                    learnCenterValues[learnCenter] = (learnCenterValues[learnCenter] || 0) + 1;
+                    deptValues[dept] = (deptValues[dept] || 0) + 1;
+                }
+
+                // 条件1：学习中心在有效列表内
+                const condition1 = validCenters.includes(learnCenter);
+                // 条件2：推广人部门不包含"总部"
+                const condition2 = !dept.includes('总部');
+                // 条件3：推广人工号不为空
+                const condition3 = empNo !== '' && empNo !== 'undefined' && empNo !== 'null';
+                
+                if (condition1 && condition2 && condition3) {
+                    mailFilteredData.push(row);
+                }
+            }
+
+            // 3. 保存调试信息
+            mailDebugInfo.headerMap = headerMap;
+            mailDebugInfo.learnCenterValues = learnCenterValues;
+            mailDebugInfo.deptValues = deptValues;
+            mailDebugInfo.totalBefore = mergedData.length - 1;
+            mailDebugInfo.totalAfter = mailFilteredData.length - 1;
+            mailDebugInfo.filteredCount = (mergedData.length - 1) - (mailFilteredData.length - 1);
+
+            // 4. 渲染邮寄统计调试面板（等你给后面的统计逻辑再继续）
+            renderMailDebugInfo();
+            document.getElementById('mailSection').style.display = 'block';
+        }
+
+        // 渲染邮寄统计调试信息
+        function renderMailDebugInfo() {
+            let html = '';
+
+            // 统计概览
+            html += '<div style="background:rgba(102,126,234,0.15);padding:16px;border-radius:12px;margin-bottom:16px">';
+            html += '<strong>📦 课程邮寄成本统计 - 筛选结果</strong><br><br>';
+            html += `&nbsp;&nbsp;合并后总行数：<strong>${mailDebugInfo.totalBefore}</strong> 行<br>`;
+            html += `&nbsp;&nbsp;筛选后保留：<strong>${mailDebugInfo.totalAfter}</strong> 行<br>`;
+            html += `&nbsp;&nbsp;筛除行数：<strong>${mailDebugInfo.filteredCount}</strong> 行<br>`;
+            html += '</div>';
+
+            // 列识别结果
+            html += '<div style="margin-bottom:16px;padding:12px;background:rgba(0,0,0,0.2);border-radius:8px">';
+            html += '<strong>🔍 列识别结果：</strong><br>';
+            const map = mailDebugInfo.headerMap;
+            html += `&nbsp;&nbsp;学习中心列 → 第${map.learnCenter}列<br>`;
+            html += `&nbsp;&nbsp;推广人部门列 → 第${map.dept}列<br>`;
+            html += `&nbsp;&nbsp;推广人工号列 → 第${map.empNo}列<br>`;
+            html += '</div>';
+
+            // 学习中心值统计
+            html += '<div style="margin-bottom:16px">';
+            html += '<strong>🏢 学习中心值统计（前100行）：</strong><br>';
+            html += '<div style="max-height:200px;overflow:auto;padding:8px 0">';
+            const validCenters = ['APP事业部', 'APP天猫事业部', 'APP直播部'];
+            Object.entries(mailDebugInfo.learnCenterValues).forEach(([val, count]) => {
+                const isTarget = validCenters.includes(val) ? '🎯 ' : '';
+                html += `&nbsp;&nbsp;${isTarget}"${val}" → ${count} 行<br>`;
+            });
+            html += '</div></div>';
+
+            // 推广人部门值统计
+            html += '<div style="margin-bottom:16px">';
+            html += '<strong>👥 推广人部门值统计（前100行）：</strong><br>';
+            html += '<div style="max-height:200px;overflow:auto;padding:8px 0">';
+            Object.entries(mailDebugInfo.deptValues).forEach(([val, count]) => {
+                const hasHeadquarters = val.includes('总部') ? '⚠️ 包含总部 会被筛掉' : '';
+                html += `&nbsp;&nbsp;"${val}" → ${count} 行 ${hasHeadquarters}<br>`;
+            });
+            html += '</div></div>';
+
+            html += '<br><p style="color:var(--sub)">✅ 筛选完成！继续发后续的统计维度和计算规则吧~</p>';
+
+            document.getElementById('mailSection').innerHTML = html;
         }
 
         // 清空重选
