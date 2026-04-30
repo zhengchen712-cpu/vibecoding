@@ -627,6 +627,8 @@
             const validChannels = ['19课堂', '中公教育APP', '中公教育APP官网', '题库APP'];
             cleanedData = [headers];
             let filteredCount = 0;
+            let condition1Count = 0; // 条件1：店铺=中公教育APP
+            let condition2Count = 0; // 条件2：店铺≠中公教育APP 且 渠道在有效列表
             const filteredRowsDebug = [];
             const cleanPreviewDebug = [];
 
@@ -685,6 +687,9 @@
                 
                 if (condition1 || condition2) {
                     cleanedData.push(row);
+                    // 分开统计两个条件的数量
+                    if (condition1) condition1Count++;
+                    if (condition2) condition2Count++;
                 } else {
                     filteredCount++;
                     // 保存被筛选掉的前10行
@@ -702,6 +707,10 @@
             debugInfo.cleanPreview = cleanPreviewDebug;
             debugInfo.filteredRows = filteredRowsDebug;
             debugInfo.filteredCount = filteredCount;
+            debugInfo.condition1Count = condition1Count;
+            debugInfo.condition2Count = condition2Count;
+            debugInfo.totalBeforeFilter = mergedData.length - 1;
+            debugInfo.validChannels = validChannels;
 
             // 4. 按订单归属地分组统计
             const stats = {};
@@ -823,9 +832,16 @@
             document.getElementById('debug2').style.display = 'block';
 
             // 步骤3：筛选明细
-            let filterInfo = `共筛选掉 <strong>${debugInfo.filteredCount}</strong> 行数据<br>`;
-            filterInfo += `有效渠道：19课堂、中公教育APP、中公教育APP官网、题库APP<br>`;
-            filterInfo += `保留条件：①店铺="中公教育APP"  OR  ②店铺≠中公教育APP 且 渠道在有效列表内`;
+            let filterInfo = `<div style="background:rgba(0,200,0,0.1);padding:12px;border-radius:8px;margin-bottom:12px">`;
+            filterInfo += `<strong>📊 筛选统计明细：</strong><br><br>`;
+            filterInfo += `&nbsp;&nbsp;总行数：<strong>${debugInfo.totalBeforeFilter}</strong> 行<br>`;
+            filterInfo += `&nbsp;&nbsp;✅ 条件① 店铺="中公教育APP"：<strong>${debugInfo.condition1Count}</strong> 行<br>`;
+            filterInfo += `&nbsp;&nbsp;✅ 条件② 店铺≠中公教育APP 且 渠道有效：<strong>${debugInfo.condition2Count}</strong> 行<br>`;
+            filterInfo += `&nbsp;&nbsp;✅ 保留合计：<strong>${debugInfo.condition1Count + debugInfo.condition2Count}</strong> 行<br>`;
+            filterInfo += `&nbsp;&nbsp;❌ 筛选掉：<strong>${debugInfo.filteredCount}</strong> 行<br>`;
+            filterInfo += `</div>`;
+            filterInfo += `<strong>📱 有效渠道列表：</strong>${debugInfo.validChannels.join('、')}<br>`;
+            filterInfo += `<strong>🎯 保留条件：</strong>①店铺="中公教育APP"  OR  ②店铺≠中公教育APP 且 渠道在有效列表内`;
             document.getElementById('debugFilterInfo').innerHTML = filterInfo;
             
             let filterHtml = '<thead><tr><th>行号</th><th>店铺</th><th>下单渠道</th><th>筛选原因</th></tr></thead><tbody>';
