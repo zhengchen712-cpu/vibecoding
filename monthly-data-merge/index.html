@@ -319,6 +319,57 @@
         <button class="btn" onclick="runStatistics()">📊 一键智能统计</button>
     </div>
 
+    <!-- 调试面板 -->
+    <div class="preview-section" id="debugSection" style="display:none;margin-top:40px">
+        <div class="preview-title">🔍 分步调试面板（点击展开/收起）</div>
+        
+        <!-- 步骤1：列名识别 -->
+        <div class="status-card" style="margin-bottom:16px">
+            <div style="cursor:pointer" onclick="document.getElementById('debug1').style.display = document.getElementById('debug1').style.display === 'none' ? 'block' : 'none'">
+                <strong>📌 步骤1：列名识别结果</strong>
+            </div>
+            <div id="debug1" style="margin-top:12px;font-family:monospace;font-size:13px;line-height:1.8">
+            </div>
+        </div>
+
+        <!-- 步骤2：数据清洗预览 -->
+        <div class="status-card" style="margin-bottom:16px">
+            <div style="cursor:pointer" onclick="document.getElementById('debug2').style.display = document.getElementById('debug2').style.display === 'none' ? 'block' : 'none'">
+                <strong>🧹 步骤2：数据清洗预览（前5行）</strong>
+            </div>
+            <div id="debug2" style="margin-top:12px">
+                <div class="table-wrapper" style="max-height:300px">
+                    <table id="debugCleanTable"></table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 步骤3：筛选明细 -->
+        <div class="status-card" style="margin-bottom:16px">
+            <div style="cursor:pointer" onclick="document.getElementById('debug3').style.display = document.getElementById('debug3').style.display === 'none' ? 'block' : 'none'">
+                <strong>🎯 步骤3：筛选明细（被筛选掉的前10行）</strong>
+            </div>
+            <div id="debug3" style="margin-top:12px">
+                <div id="debugFilterInfo"></div>
+                <div class="table-wrapper" style="max-height:300px;margin-top:12px">
+                    <table id="debugFilterTable"></table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 步骤4：分组统计明细 -->
+        <div class="status-card" style="margin-bottom:16px">
+            <div style="cursor:pointer" onclick="document.getElementById('debug4').style.display = document.getElementById('debug4').style.display === 'none' ? 'block' : 'none'">
+                <strong>📊 步骤4：分组统计明细</strong>
+            </div>
+            <div id="debug4" style="margin-top:12px">
+                <div class="table-wrapper" style="max-height:400px">
+                    <table id="debugStatsTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 统计结果区域 -->
     <div class="preview-section" id="statisticsSection" style="display:none;margin-top:40px">
         <div class="preview-title">📊 统计结果（按订单归属地分组）</div>
@@ -517,9 +568,13 @@
         let cleanedData = [];
         let statisticsData = [];
 
+        let debugInfo = {};
+
         // 一键智能统计
         function runStatistics() {
             if (mergedData.length < 2) return;
+
+            debugInfo = { headers: [], cleanPreview: [], filteredRows: [], statsDetail: [] };
 
             // 1. 找到各列的索引（模糊匹配列名）
             const headerMap = {};
@@ -532,13 +587,31 @@
                 if (hLower.includes('商品编码')) headerMap.code = idx;
             });
 
+            // 保存调试信息1：列名识别
+            debugInfo.headers = headers.map((h, idx) => {
+                let type = '-';
+                if (idx === headerMap.amount) type = '💰 实收金额列';
+                if (idx === headerMap.region) type = '📍 订单归属地列';
+                if (idx === headerMap.shop) type = '🏪 店铺列';
+                if (idx === headerMap.channel) type = '📱 下单渠道列';
+                if (idx === headerMap.code) type = '🏷️ 商品编码列';
+                return { name: h, index: idx, type };
+            });
+
             // 2. 数据清洗和筛选
             const validChannels = ['19课堂', '中公教育APP', '中公教育APP官网', '题库APP'];
             cleanedData = [headers];
             let filteredCount = 0;
+            const filteredRowsDebug = [];
+            const cleanPreviewDebug = [];
 
             for (let i = 1; i < mergedData.length; i++) {
+                const originalRow = [...mergedData[i]];
                 const row = [...mergedData[i]];
+                
+                // 保存清洗前的值
+                const beforeAmount = originalRow[headerMap.amount];
+                const beforeRegion = originalRow[headerMap.region];
                 
                 // 规则1：实收金额按(分列，保留(前的数据
                 if (headerMap.amount !== undefined && row[headerMap.amount]) {
@@ -558,6 +631,17 @@
                     }
                 }
 
+                // 保存前5行清洗预览
+                if (cleanPreviewDebug.length < 5) {
+                    cleanPreviewDebug.push({
+                        rowNum: i,
+                        beforeAmount: beforeAmount,
+                        afterAmount: row[headerMap.amount],
+                        beforeRegion: beforeRegion,
+                        afterRegion: row[headerMap.region]
+                    });
+                }
+
                 // 规则3：筛选数据
                 const shop = String(row[headerMap.shop] || '').trim();
                 const channel = String(row[headerMap.channel] || '').trim();
@@ -569,22 +653,52 @@
                     cleanedData.push(row);
                 } else {
                     filteredCount++;
+                    // 保存被筛选掉的前10行
+                    if (filteredRowsDebug.length < 10) {
+                        filteredRowsDebug.push({
+                            rowNum: i,
+                            shop: shop,
+                            channel: channel,
+                            reason: condition1 ? '' : (condition2 ? '' : `店铺=${shop} 渠道=${channel} 不在有效范围内`)
+                        });
+                    }
                 }
             }
 
+            debugInfo.cleanPreview = cleanPreviewDebug;
+            debugInfo.filteredRows = filteredRowsDebug;
+            debugInfo.filteredCount = filteredCount;
+
             // 4. 按订单归属地分组统计
             const stats = {};
+            const statsDetail = [];
             for (let i = 1; i < cleanedData.length; i++) {
                 const row = cleanedData[i];
                 const region = String(row[headerMap.region] || '未知').trim();
-                const amount = parseFloat(String(row[headerMap.amount] || '0').replace(/[^\d.]/g, '')) || 0;
+                const amountRaw = String(row[headerMap.amount] || '0');
+                const amountNum = amountRaw.replace(/[^\d.]/g, '');
+                const amount = parseFloat(amountNum) || 0;
                 
                 if (!stats[region]) {
-                    stats[region] = { codeCount: 0, amountSum: 0 };
+                    stats[region] = { codeCount: 0, amountSum: 0, rows: [] };
                 }
                 stats[region].codeCount++;
                 stats[region].amountSum += amount;
+                if (stats[region].rows.length < 3) {
+                    stats[region].rows.push({ amountRaw, amountNum, amount });
+                }
             }
+
+            // 保存统计明细
+            for (const [region, data] of Object.entries(stats)) {
+                statsDetail.push({
+                    region,
+                    codeCount: data.codeCount,
+                    amountSum: data.amountSum.toFixed(2),
+                    sampleRows: data.rows
+                });
+            }
+            debugInfo.statsDetail = statsDetail;
 
             // 5. 转换成表格数据
             statisticsData = [
@@ -607,12 +721,68 @@
             const totalAmount = Object.values(stats).reduce((sum, s) => sum + s.amountSum, 0);
             statisticsData.push(['合计', totalCodes, totalAmount.toFixed(2)]);
 
+            // 渲染调试信息
+            renderDebugInfo();
+            document.getElementById('debugSection').style.display = 'block';
+
             // 渲染统计结果
             renderStatistics();
             document.getElementById('statisticsSection').style.display = 'block';
 
-            // 滚动到统计区域
-            document.getElementById('statisticsSection').scrollIntoView({ behavior: 'smooth' });
+            // 滚动到调试区域
+            document.getElementById('debugSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 渲染调试信息
+        function renderDebugInfo() {
+            // 步骤1：列名识别
+            let debug1Html = '<div style="margin-bottom:8px;padding:8px;background:rgba(0,0,0,0.2);border-radius:8px">';
+            debug1Html += '<strong>识别结果：</strong><br>';
+            debugInfo.headers.forEach(h => {
+                if (h.type !== '-') {
+                    debug1Html += `&nbsp;&nbsp;${h.type} → 第${h.index}列：<code>${h.name}</code><br>`;
+                }
+            });
+            debug1Html += '</div>';
+            debug1Html += '<div>所有列清单：</div>';
+            debugInfo.headers.forEach(h => {
+                debug1Html += `&nbsp;&nbsp;[${h.index}] ${h.name} ${h.type !== '-' ? '✅ ' + h.type : ''}<br>`;
+            });
+            document.getElementById('debug1').innerHTML = debug1Html;
+            document.getElementById('debug1').style.display = 'block';
+
+            // 步骤2：清洗预览
+            let cleanHtml = '<thead><tr><th>行号</th><th>实收金额(清洗前)</th><th>实收金额(清洗后)</th><th>归属地(清洗前)</th><th>归属地(清洗后)</th></tr></thead><tbody>';
+            debugInfo.cleanPreview.forEach(r => {
+                cleanHtml += `<tr><td>${r.rowNum}</td><td>${r.beforeAmount}</td><td>${r.afterAmount}</td><td>${r.beforeRegion}</td><td>${r.afterRegion}</td></tr>`;
+            });
+            cleanHtml += '</tbody>';
+            document.getElementById('debugCleanTable').innerHTML = cleanHtml;
+            document.getElementById('debug2').style.display = 'block';
+
+            // 步骤3：筛选明细
+            let filterInfo = `共筛选掉 <strong>${debugInfo.filteredCount}</strong> 行数据<br>`;
+            filterInfo += `有效渠道：19课堂、中公教育APP、中公教育APP官网、题库APP<br>`;
+            filterInfo += `保留条件：①店铺="中公教育APP"  OR  ②店铺≠中公教育APP 且 渠道在有效列表内`;
+            document.getElementById('debugFilterInfo').innerHTML = filterInfo;
+            
+            let filterHtml = '<thead><tr><th>行号</th><th>店铺</th><th>下单渠道</th><th>筛选原因</th></tr></thead><tbody>';
+            debugInfo.filteredRows.forEach(r => {
+                filterHtml += `<tr><td>${r.rowNum}</td><td>${r.shop}</td><td>${r.channel}</td><td style="color:#ff6b6b">${r.reason}</td></tr>`;
+            });
+            filterHtml += '</tbody>';
+            document.getElementById('debugFilterTable').innerHTML = filterHtml;
+            document.getElementById('debug3').style.display = 'block';
+
+            // 步骤4：统计明细
+            let statsHtml = '<thead><tr><th>订单归属地</th><th>商品编码数量</th><th>实收金额总和</th><th>金额样本（前3条）</th></tr></thead><tbody>';
+            debugInfo.statsDetail.forEach(r => {
+                const samples = r.sampleRows.map(s => `${s.amountRaw}→${s.amountNum}→${s.amount}`).join('<br>');
+                statsHtml += `<tr><td>${r.region}</td><td>${r.codeCount}</td><td>${r.amountSum}</td><td style="font-size:11px">${samples}</td></tr>`;
+            });
+            statsHtml += '</tbody>';
+            document.getElementById('debugStatsTable').innerHTML = statsHtml;
+            document.getElementById('debug4').style.display = 'block';
         }
 
         // 渲染统计结果
@@ -655,11 +825,13 @@
             mergedData = [];
             cleanedData = [];
             statisticsData = [];
+            debugInfo = {};
             headers = null;
             fileListEl.innerHTML = '';
             statusCard.style.display = 'none';
             previewSection.style.display = 'none';
             btnGroup.style.display = 'none';
+            document.getElementById('debugSection').style.display = 'none';
             document.getElementById('statisticsSection').style.display = 'none';
             fileInput.value = '';
         }
