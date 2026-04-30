@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+    <title>月度数据合并工具 - AGI188</title>
+    <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * {box-sizing:border-box;margin:0;padding:0}
+        :root{--bg:#000;--text:#f5f5f7;--sub:#86868b;--dim:#48484a;--blue:#2997ff;--purple:#bf5af2;--border:#333;--success:#30d158;--warning:#ffd60a;--error:#ff453a}
+        html{scroll-behavior:smooth}
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 100px 24px 80px;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 导航 */
+        .nav{position:fixed;top:0;left:0;right:0;z-index:99;background:rgba(0,0,0,0.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(255,255,255,0.04)}
+        .nav-in{max-width:960px;margin:0 auto;padding:0 24px;height:48px;display:flex;justify-content:space-between;align-items:center}
+        .nav-brand{font-size:16px;font-weight:700;letter-spacing:0.02em;background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .nav-r{display:flex;align-items:center;gap:20px;list-style:none}
+        .nav-r a{font-size:12px;color:var(--sub);text-decoration:none;transition:color 0.2s}
+        .nav-r a:hover{color:var(--text)}
+
+        h1 {
+            font-size: 40px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            margin-bottom: 8px;
+            text-align: center;
+            background: linear-gradient(180deg,#f5f5f7,#a1a1a6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            color: var(--sub);
+            text-align: center;
+            margin-bottom: 48px;
+            font-size: 17px;
+        }
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 18px 24px;
+            background: linear-gradient(135deg,var(--blue),var(--purple));
+            border: none;
+            border-radius: 16px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(75,118,252,0.25);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.12);
+            box-shadow: none;
+        }
+
+        /* 上传区域 */
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 24px;
+            padding: 60px 40px;
+            text-align: center;
+            margin-bottom: 32px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .upload-zone:hover {
+            border-color: var(--purple);
+            background: rgba(191,90,242,0.05);
+        }
+        .upload-zone.dragover {
+            border-color: var(--purple);
+            background: rgba(191,90,242,0.1);
+        }
+        .upload-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+        .upload-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .upload-desc {
+            color: var(--sub);
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        /* 文件列表 */
+        .file-list {
+            margin-bottom: 32px;
+        }
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .file-icon {
+            font-size: 24px;
+        }
+        .file-name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .file-size {
+            color: var(--sub);
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        .file-status {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+        .status-ok {
+            background: rgba(48,209,88,0.15);
+            color: var(--success);
+        }
+        .status-error {
+            background: rgba(255,69,58,0.15);
+            color: var(--error);
+        }
+        .remove-btn {
+            background: none;
+            border: none;
+            color: var(--sub);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px 8px;
+        }
+        .remove-btn:hover {
+            color: var(--error);
+        }
+
+        /* 状态卡片 */
+        .status-card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .status-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            font-size: 14px;
+        }
+        .status-row:last-child {
+            border-bottom: none;
+        }
+        .status-label {
+            color: var(--sub);
+        }
+        .status-value {
+            font-weight: 600;
+        }
+        .status-value.success {
+            color: var(--success);
+        }
+        .status-value.warning {
+            color: var(--warning);
+        }
+
+        /* 预览 */
+        .preview-section {
+            margin-top: 32px;
+        }
+        .preview-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        .table-wrapper {
+            max-height: 400px;
+            overflow: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th {
+            background: rgba(255,255,255,0.04);
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        tr:hover td {
+            background: rgba(255,255,255,0.02);
+        }
+
+        /* 按钮组 */
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+        .btn-group .btn {
+            flex: 1;
+        }
+
+        /* 隐藏的file input */
+        #fileInput {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <div class="nav-in">
+            <div class="nav-brand">📊 月度数据合并工具</div>
+            <ul class="nav-r">
+                <li><a href="https://www.agi188.work#tools">返回工具集</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <h1>📊 月度数据合并工具</h1>
+    <p class="subtitle">上传多个表头一致的Excel表格，一键合并成完整数据</p>
+
+    <!-- 上传区域 -->
+    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">📁</div>
+        <div class="upload-title">点击或拖拽上传 Excel 文件</div>
+        <div class="upload-desc">支持 .xlsx, .xls 格式，表头必须一致</div>
+        <button class="btn btn-secondary" style="width:200px;margin:0 auto">选择文件</button>
+    </div>
+    <input type="file" id="fileInput" multiple accept=".xlsx,.xls">
+
+    <!-- 文件列表 -->
+    <div class="file-list" id="fileList"></div>
+
+    <!-- 状态卡片 -->
+    <div class="status-card" id="statusCard" style="display:none">
+        <div class="status-title">✅ 合并校验结果</div>
+        <div class="status-row">
+            <span class="status-label">文件数量</span>
+            <span class="status-value" id="totalFiles">0</span>
+        </div>
+        <div class="status-row">
+            <span class="status-label">表头一致性</span>
+            <span class="status-value" id="headerStatus">检查中...</span>
+        </div>
+        <div class="status-row">
+            <span class="status-label">总行数</span>
+            <span class="status-value" id="totalRows">0</span>
+        </div>
+        <div class="status-row">
+            <span class="status-label">总列数</span>
+            <span class="status-value" id="totalCols">0</span>
+        </div>
+    </div>
+
+    <!-- 预览区域 -->
+    <div class="preview-section" id="previewSection" style="display:none">
+        <div class="preview-title">👀 数据预览（前10行）</div>
+        <div class="table-wrapper">
+            <table id="previewTable"></table>
+        </div>
+    </div>
+
+    <!-- 按钮组 -->
+    <div class="btn-group" id="btnGroup" style="display:none">
+        <button class="btn btn-secondary" onclick="clearAll()">清空重选</button>
+        <button class="btn" onclick="downloadMerged()">⬇️ 下载合并后的 Excel</button>
+    </div>
+
+    <script>
+        let allFiles = [];
+        let mergedData = [];
+        let headers = null;
+
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileListEl = document.getElementById('fileList');
+        const statusCard = document.getElementById('statusCard');
+        const previewSection = document.getElementById('previewSection');
+        const btnGroup = document.getElementById('btnGroup');
+
+        // 拖拽上传
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        // 点击上传
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        // 处理文件
+        async function handleFiles(files) {
+            const excelFiles = Array.from(files).filter(f => 
+                f.name.endsWith('.xlsx') || f.name.endsWith('.xls')
+            );
+
+            for (const file of excelFiles) {
+                await processFile(file);
+            }
+
+            if (allFiles.length > 0) {
+                await mergeData();
+            }
+        }
+
+        // 处理单个文件
+        async function processFile(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+                        if (jsonData.length === 0) {
+                            addFileToList(file, '空文件', false);
+                            resolve();
+                            return;
+                        }
+
+                        const fileHeaders = jsonData[0].map(h => String(h || '').trim());
+                        const rows = jsonData.slice(1).filter(row => row.some(cell => String(cell || '').trim()));
+
+                        addFileToList(file, `✅ ${rows.length} 行数据`, true);
+                        allFiles.push({ file, headers: fileHeaders, rows });
+
+                        resolve();
+                    } catch (err) {
+                        addFileToList(file, '解析失败', false);
+                        resolve();
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        // 添加文件到列表
+        function addFileToList(file, status, ok) {
+            const div = document.createElement('div');
+            div.className = 'file-item';
+            div.innerHTML = `
+                <div class="file-info">
+                    <span class="file-icon">📄</span>
+                    <div>
+                        <div class="file-name">${file.name}</div>
+                        <div class="file-size">${(file.size / 1024).toFixed(1)} KB</div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px">
+                    <span class="file-status ${ok ? 'status-ok' : 'status-error'}">${status}</span>
+                    <button class="remove-btn" onclick="removeFile(this)">×</button>
+                </div>
+            `;
+            fileListEl.appendChild(div);
+        }
+
+        // 移除文件
+        function removeFile(btn) {
+            const index = Array.from(fileListEl.children).indexOf(btn.closest('.file-item'));
+            allFiles.splice(index, 1);
+            btn.closest('.file-item').remove();
+            
+            if (allFiles.length > 0) {
+                mergeData();
+            } else {
+                statusCard.style.display = 'none';
+                previewSection.style.display = 'none';
+                btnGroup.style.display = 'none';
+            }
+        }
+
+        // 合并数据
+        async function mergeData() {
+            statusCard.style.display = 'block';
+            document.getElementById('totalFiles').textContent = allFiles.length;
+
+            // 检查表头一致性
+            const firstHeaders = allFiles[0].headers;
+            const allSame = allFiles.every(f => 
+                f.headers.length === firstHeaders.length &&
+                f.headers.every((h, i) => h === firstHeaders[i])
+            );
+
+            if (!allSame) {
+                document.getElementById('headerStatus').textContent = '❌ 表头不一致';
+                document.getElementById('headerStatus').className = 'status-value warning';
+                return;
+            }
+
+            document.getElementById('headerStatus').textContent = '✅ 全部一致';
+            document.getElementById('headerStatus').className = 'status-value success';
+
+            // 合并所有数据
+            headers = firstHeaders;
+            mergedData = [headers];
+            
+            for (const f of allFiles) {
+                mergedData.push(...f.rows);
+            }
+
+            document.getElementById('totalRows').textContent = mergedData.length - 1;
+            document.getElementById('totalCols').textContent = headers.length;
+
+            // 显示预览
+            renderPreview();
+            previewSection.style.display = 'block';
+            btnGroup.style.display = 'flex';
+        }
+
+        // 渲染预览
+        function renderPreview() {
+            const table = document.getElementById('previewTable');
+            const previewData = mergedData.slice(0, 11); // 表头+10行数据
+
+            let html = '<thead><tr>';
+            previewData[0].forEach(h => html += `<th>${h}</th>`);
+            html += '</tr></thead><tbody>';
+
+            previewData.slice(1).forEach(row => {
+                html += '<tr>';
+                previewData[0].forEach((_, i) => html += `<td>${row[i] || ''}</td>`);
+                html += '</tr>';
+            });
+
+            if (mergedData.length > 11) {
+                html += `<tr><td colspan="${headers.length}" style="text-align:center;color:var(--sub)">还有 ${mergedData.length - 11} 行数据未显示</td></tr>`;
+            }
+
+            html += '</tbody>';
+            table.innerHTML = html;
+        }
+
+        // 下载合并后的文件
+        function downloadMerged() {
+            const ws = XLSX.utils.aoa_to_sheet(mergedData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '合并数据');
+            XLSX.writeFile(wb, `合并数据_${new Date().toLocaleDateString()}.xlsx`);
+        }
+
+        // 清空重选
+        function clearAll() {
+            allFiles = [];
+            mergedData = [];
+            headers = null;
+            fileListEl.innerHTML = '';
+            statusCard.style.display = 'none';
+            previewSection.style.display = 'none';
+            btnGroup.style.display = 'none';
+            fileInput.value = '';
+        }
+    </script>
+</body>
+</html>
