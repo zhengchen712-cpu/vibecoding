@@ -1118,46 +1118,57 @@
         // 渲染邮寄统计调试信息
         function renderMailDebugInfo() {
             let html = '';
-
-            // 统计概览
-            html += '<div style="background:rgba(102,126,234,0.15);padding:16px;border-radius:12px;margin-bottom:16px">';
-            html += '<strong>📦 课程邮寄成本统计 - 筛选结果</strong><br><br>';
-            html += `&nbsp;&nbsp;合并后总行数：<strong>${mailDebugInfo.totalBefore}</strong> 行<br>`;
-            html += `&nbsp;&nbsp;筛选后保留：<strong>${mailDebugInfo.totalAfter}</strong> 行<br>`;
-            html += `&nbsp;&nbsp;筛除行数：<strong>${mailDebugInfo.filteredCount}</strong> 行<br>`;
-            html += '</div>';
-
-            // 列识别结果
-            html += '<div style="margin-bottom:16px;padding:12px;background:rgba(0,0,0,0.2);border-radius:8px">';
-            html += '<strong>🔍 列识别结果：</strong><br>';
-            const map = mailDebugInfo.headerMap;
-            html += `&nbsp;&nbsp;学习中心列 → 第${map.learnCenter}列<br>`;
-            html += `&nbsp;&nbsp;推广人部门列 → 第${map.dept}列<br>`;
-            html += `&nbsp;&nbsp;推广人工号列 → 第${map.empNo}列<br>`;
-            html += '</div>';
-
-            // 学习中心值统计
-            html += '<div style="margin-bottom:16px">';
-            html += '<strong>🏢 学习中心值统计（前100行）：</strong><br>';
-            html += '<div style="max-height:200px;overflow:auto;padding:8px 0">';
             const validCenters = ['APP事业部', 'APP天猫事业部', 'APP直播部'];
-            Object.entries(mailDebugInfo.learnCenterValues).forEach(([val, count]) => {
-                const isTarget = validCenters.includes(val) ? '🎯 ' : '';
-                html += `&nbsp;&nbsp;${isTarget}"${val}" → ${count} 行<br>`;
-            });
+            const map = mailDebugInfo.headerMap;
+
+            // 模块1：筛选结果概览
+            html += '<div class="status-card" style="margin-bottom:24px">';
+            html += '<div class="status-title">📦 筛选结果概览</div>';
+            html += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:16px">';
+            html += '<div style="text-align:center;padding:16px;background:rgba(255,255,255,0.04);border-radius:12px">';
+            html += `<div style="font-size:28px;font-weight:700">${mailDebugInfo.totalBefore}</div>`;
+            html += '<div style="color:var(--sub);font-size:13px">合并后总行数</div></div>';
+            html += '<div style="text-align:center;padding:16px;background:rgba(48,209,88,0.1);border-radius:12px">';
+            html += `<div style="font-size:28px;font-weight:700;color:var(--success)">${mailDebugInfo.totalAfter}</div>`;
+            html += '<div style="color:var(--sub);font-size:13px">筛选后保留</div></div>';
+            html += '<div style="text-align:center;padding:16px;background:rgba(255,69,58,0.1);border-radius:12px">';
+            html += `<div style="font-size:28px;font-weight:700;color:var(--error)">${mailDebugInfo.filteredCount}</div>`;
+            html += '<div style="color:var(--sub);font-size:13px">筛除行数</div></div>';
             html += '</div></div>';
 
-            // 推广人部门值统计
-            html += '<div style="margin-bottom:16px">';
-            html += '<strong>👥 推广人部门值统计（前100行）：</strong><br>';
-            html += '<div style="max-height:200px;overflow:auto;padding:8px 0">';
-            Object.entries(mailDebugInfo.deptValues).forEach(([val, count]) => {
-                const hasHeadquarters = val.includes('总部') ? '⚠️ 包含总部 会被筛掉' : '';
-                html += `&nbsp;&nbsp;"${val}" → ${count} 行 ${hasHeadquarters}<br>`;
-            });
+            // 模块2：列识别结果
+            html += '<div class="status-card" style="margin-bottom:24px">';
+            html += '<div class="status-title">🔍 列识别结果</div>';
+            html += '<div style="margin-top:16px;font-family:monospace">';
+            html += `<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04)">🏢 学习中心列 → 第${map.learnCenter}列</div>`;
+            html += `<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04)">👥 推广人部门列 → 第${map.dept}列</div>`;
+            html += `<div style="padding:8px 0">🆔 推广人工号列 → 第${map.empNo}列</div>`;
             html += '</div></div>';
 
-            html += '<br><div style="display:flex;gap:12px;margin-top:24px">';
+            // 模块3：学习中心值统计
+            html += '<div class="status-card" style="margin-bottom:24px">';
+            html += '<div class="status-title">🏢 学习中心值统计（前100行数据）</div>';
+            html += '<div class="table-wrapper" style="margin-top:16px;max-height:250px">';
+            html += '<table><thead><tr><th>学习中心名称</th><th>行数</th><th>状态</th></tr></thead><tbody>';
+            Object.entries(mailDebugInfo.learnCenterValues).sort((a,b) => b[1] - a[1]).forEach(([val, count]) => {
+                const isTarget = validCenters.includes(val);
+                html += `<tr><td>${val}</td><td>${count}</td><td>${isTarget ? '<span style="color:var(--success)">✅ 保留</span>' : '<span style="color:var(--sub)">-</span>'}</td></tr>`;
+            });
+            html += '</tbody></table></div></div>';
+
+            // 模块4：推广人部门值统计
+            html += '<div class="status-card" style="margin-bottom:24px">';
+            html += '<div class="status-title">👥 推广人部门值统计（前100行数据）</div>';
+            html += '<div class="table-wrapper" style="margin-top:16px;max-height:250px">';
+            html += '<table><thead><tr><th>推广人部门</th><th>行数</th><th>状态</th></tr></thead><tbody>';
+            Object.entries(mailDebugInfo.deptValues).sort((a,b) => b[1] - a[1]).forEach(([val, count]) => {
+                const hasHeadquarters = val.includes('总部');
+                html += `<tr><td>${val}</td><td>${count}</td><td>${hasHeadquarters ? '<span style="color:var(--error)">⚠️ 含总部，会被筛掉</span>' : '<span style="color:var(--success)">✅ 保留</span>'}</td></tr>`;
+            });
+            html += '</tbody></table></div></div>';
+
+            // 按钮组
+            html += '<div class="btn-group" style="margin-top:32px">';
             html += `<button class="btn" onclick="downloadMailFiltered()">⬇️ 下载筛选后的完整数据</button>`;
             html += '</div>';
 
