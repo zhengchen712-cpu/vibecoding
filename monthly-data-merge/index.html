@@ -604,6 +604,16 @@
             }
             debugInfo.shopValues = shopValues;
 
+            // 🔍 额外统计：前100行各渠道值的出现次数（用于调试识别是否正确）
+            const channelValues = {};
+            if (headerMap.channel !== undefined) {
+                for (let i = 1; i < Math.min(101, mergedData.length); i++) {
+                    const channelVal = String(mergedData[i][headerMap.channel] || '').trim();
+                    channelValues[channelVal] = (channelValues[channelVal] || 0) + 1;
+                }
+            }
+            debugInfo.channelValues = channelValues;
+
             // 保存调试信息1：列名识别
             debugInfo.headers = headers.map((h, idx) => {
                 let type = '-';
@@ -815,6 +825,18 @@
                 sortedShops.forEach(([shop, count]) => {
                     const isTarget = shop === '中公教育APP' ? '🎯 ' : '';
                     debug1Html += `&nbsp;&nbsp;${isTarget}"${shop}" → ${count} 行<br>`;
+                });
+                debug1Html += '</div>';
+            }
+
+            // 显示渠道值统计（用于核对识别是否正确）
+            if (debugInfo.channelValues && Object.keys(debugInfo.channelValues).length > 0) {
+                debug1Html += '<br><div style="padding:8px;background:rgba(102,126,234,0.1);border-radius:8px">';
+                debug1Html += '<strong>🔍 渠道值统计（前100行数据）：</strong><br>';
+                const sortedChannels = Object.entries(debugInfo.channelValues).sort((a, b) => b[1] - a[1]);
+                sortedChannels.forEach(([channel, count]) => {
+                    const isTarget = ['19课堂', '中公教育APP', '中公教育APP官网', '题库APP'].includes(channel) ? '🎯 ' : '';
+                    debug1Html += `&nbsp;&nbsp;${isTarget}"${channel}" → ${count} 行<br>`;
                 });
                 debug1Html += '</div>';
             }
