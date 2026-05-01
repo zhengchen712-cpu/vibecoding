@@ -1,6 +1,0 @@
-flask
-edge-tts
-openai
-python-dotenv
-aiofiles
-pillow

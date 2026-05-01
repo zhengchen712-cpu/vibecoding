@@ -1,28 +1,57 @@
-# 日志文件
-logs/
-*.log
-
-# 临时文件
-.DS_Store
-Thumbs.db
-
-# OpenClaw 本地配置
-.openclaw/
-
-# 依赖
-node_modules/
+# Python
 __pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
 
-# Git 子模块
-openclaw/
-
-# 大文件 / 生成产物
-*.mp3
+# Media files
 *.png
-fonts/
-output/
-xiaohongshu-output/
-xiaohongshu-cover-generator/
+*.jpg
+*.jpeg
+*.gif
+*.mp3
+*.mp4
+*.mov
+*.pdf
 
-# 密钥敏感文件
-SAFETY.md
+# Logs
+*.log
+app.log
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+output/
+tmp/
+temp/
+
+# OpenClaw specific
+.clawhub/
+.meta/
+.openclaw/
